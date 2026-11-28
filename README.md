@@ -6,7 +6,7 @@
 
 AegisClick is a **real-time ad fraud detection and investigation platform** that ingests click events, scores them through a multi-layer fusion engine (rules, ML, anomaly, graph, online learning), correlates suspicious activity into incidents, and gives analysts a complete console to triage, investigate, and block fraud at scale.
 
-Measured (in-process, single event): p50 ~104ms, p95 ~124ms, p99 ~159ms. Single-worker HTTP ingest ~174 events/s; batched (1000) ~515 events/s. Performance optimization is a documented next step (see docs/AUDIT.md).
+Measured (in-process, single event): p50 ~98ms, p95 ~121ms, p99 ~144ms. Single-worker HTTP ingest ~253 events/s; batched (1000) ~546 events/s. Performance optimization is a documented next step (see docs/AUDIT.md).
 
 ---
 
