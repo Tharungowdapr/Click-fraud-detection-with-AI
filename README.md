@@ -6,7 +6,7 @@
 
 AegisClick is a **real-time ad fraud detection and investigation platform** that ingests click events, scores them through a multi-layer fusion engine (rules, ML, anomaly, graph, online learning), correlates suspicious activity into incidents, and gives analysts a complete console to triage, investigate, and block fraud at scale.
 
-Built for **sub-10ms latency** at 10k+ events/sec on modest hardware.
+Measured (in-process, single event): p50 ~114ms, p95 ~137ms, p99 ~166ms. Single-worker HTTP ingest ~147 events/s; batched (1000) ~601 events/s. Performance optimization is a documented next step (see docs/AUDIT.md).
 
 ---
 
@@ -21,7 +21,8 @@ docker compose up --build -d
 
 # 3. Open the console
 open http://localhost:8000
-# Login: admin@aegis.local / admin123  (or analyst@aegis.local / analyst123)
+# Login: credentials are printed on first boot (see scripts/run.ps1 output). 
+# Demo defaults: admin@aegis.local / admin123 (dev only; production requires ADMIN_PASSWORD env var)
 ```
 
 **That's it.** The stack self-initializes: migrations run, seed users created, models trained on synthetic data, simulator seeded.
@@ -75,7 +76,7 @@ open http://localhost:8000
                                                 └──────────────────┘
 ```
 
-**Key Technologies**: FastAPI, SQLAlchemy (SQLite/PostgreSQL), LightGBM + PyTorch, NetworkX, Redis Streams, Kafka, Prometheus/Grafana, vanilla JS frontend.
+**Key Technologies**: FastAPI, SQLAlchemy (SQLite/PostgreSQL), scikit-learn (MLP, HGB, IsolationForest), XGBoost, LightGBM, River (online), NetworkX, Redis Streams, Kafka, Prometheus/Grafana, vanilla JS frontend.
 
 ---
 
@@ -108,7 +109,6 @@ open http://localhost:8000
 
 | View | Route | Purpose |
 |------|-------|---------|
-| **Start Here** | `#/start` | Task-oriented entry point |
 | **Command Center** | `#/command` | Live decision stream, KPIs, pause/filter |
 | **Alert Center** | `#/alerts` | HIGH/CRITICAL alerts, acknowledge, block-all |
 | **Investigations** | `#/investigation/user/U001` | Per-user timeline, graph, recommendations |
