@@ -40,3 +40,7 @@ env/
 
 # UVicorn
 server.log
+
+# Local design briefs and verification artifacts
+screenshots/
+docs/*_PROMPT.md

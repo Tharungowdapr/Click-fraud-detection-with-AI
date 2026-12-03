@@ -638,15 +638,16 @@ class Store:
                 "SELECT entity_type, COUNT(*) n FROM blocked_entities WHERE active=1 GROUP BY entity_type")],
             "classifications": [dict(r) for r in self._all(
                 "SELECT COALESCE(classification,'unclassified') k, COUNT(*) n FROM fraud_predictions "
-                "WHERE risk>=? GROUP BY k ORDER BY n DESC", (min_risk,))],
+                "WHERE risk>=?" + (" AND ts>=?" if since else "") + " GROUP BY k ORDER BY n DESC",
+                (min_risk, since) if since else (min_risk,))],
             "totals": dict(self._one(
                 "SELECT COUNT(*) decisions, COUNT(DISTINCT user_id) users, "
                 "ROUND(MAX(risk),3) peak_risk, ROUND(AVG(risk),3) avg_risk "
-                "FROM fraud_predictions WHERE risk>=?", (min_risk,)) or {}),
+                "FROM fraud_predictions f WHERE " + where, args) or {}),
         }
         timeline = [dict(r) for r in self._all(
-            "SELECT ts/300 bucket, COUNT(*) n, ROUND(MAX(risk),3) peak_risk FROM fraud_predictions "
-            "WHERE risk>=? GROUP BY bucket ORDER BY bucket", (min_risk,))][-48:]
+            "SELECT ts/300 bucket, COUNT(*) n, ROUND(MAX(risk),3) peak_risk FROM fraud_predictions f "
+            "WHERE " + where + " GROUP BY bucket ORDER BY bucket", args)][-48:]
         return {"clusters": clusters, "kinds": kinds, "timeline": timeline,
                 "worst": max([c["peak_risk"] or 0 for c in clusters] or [0.0])}
 

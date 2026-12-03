@@ -40,11 +40,20 @@ def test_alerts_show_plain_english_reason_not_json(page):
 
 def test_alert_links_to_the_event_and_the_user(page):
     login(page)
-    _burst(page, "URX2")
+    user = _burst(page, "URX2")
     page.goto(page.base_url + "/#/alerts")
     page.wait_for_function("() => document.querySelector('#abody2').innerText.includes('Why:')", timeout=15_000, polling=150)
     assert page.locator("#abody2 button", has_text="VIEW EVENT").count() >= 1
     assert page.locator("#abody2 button", has_text="INVESTIGATE USER").count() >= 1
+    page.locator("#abody2 button", has_text="VIEW EVENT").first.click()
+    page.wait_for_selector("#drawer .cause-card", timeout=15_000)
+    drawer = page.inner_text("#drawer")
+    assert "ALERT CAUSE" in drawer
+    assert "Confidence NaN" not in drawer
+    page.locator("#drawer button[data-event-action='investigate']").click()
+    page.wait_for_function("u => location.hash === '#/investigation/user/' + u", arg=user, timeout=10_000, polling=150)
+    page.wait_for_selector("#ubody .risk, #ubody .empty", timeout=20_000)
+    assert page.locator("#uq").input_value() == user
 
 
 def test_blocklist_shows_the_reason_and_links_to_the_user(page):

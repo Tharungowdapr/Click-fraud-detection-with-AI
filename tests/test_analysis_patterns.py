@@ -91,6 +91,19 @@ def test_combined_groups_by_source(pipe):
     assert out["kinds"]["totals"]["decisions"] > 0
 
 
+def test_combined_analysis_applies_time_window_to_all_metrics(pipe):
+    burst(pipe, "UOLD", 25, campaign="COLD")
+    pipe.store._exec("UPDATE fraud_predictions SET ts=?", (time.time() - 3600,))
+
+    all_time = pipe.store.combined_attacks()
+    recent = pipe.store.combined_attacks(since=time.time() - 60)
+
+    assert all_time["kinds"]["totals"]["decisions"] > 0
+    assert recent["kinds"]["totals"]["decisions"] == 0
+    assert recent["kinds"]["classifications"] == []
+    assert recent["timeline"] == []
+
+
 def test_targeted_analysis_lists_victims(pipe):
     burst(pipe, "UV1", 25, campaign="CAMPA")
     out = pipe.store.targeted_analysis()

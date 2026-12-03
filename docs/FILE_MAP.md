@@ -176,7 +176,6 @@ aegisclick/
 
 | View Key | Route | Description |
 |----------|-------|-------------|
-| `start` | `#/start` | Start Here landing page |
 | `cmd` | `#/command` | Command Center (live stream) |
 | `alerts` | `#/alerts` | Alert Center |
 | `user` | `#/investigation/user` | User investigation |

@@ -6,7 +6,6 @@ import hashlib
 import hmac
 import os
 import time
-from collections import defaultdict
 
 import jwt
 from cryptography.fernet import Fernet
@@ -59,14 +58,30 @@ class KeyVault:
 class RateLimiter:
     """Token bucket per client key."""
 
+    _MAX_KEYS = 10000
+    _IDLE_EXPIRE = 300.0
     def __init__(self, per_minute: int = 600, burst: int | None = None):
         self.rate = per_minute / 60.0
         self.burst = burst or max(10, per_minute // 4)
-        self.state: dict[str, list[float]] = defaultdict(lambda: [float(self.burst), time.monotonic()])
+        self.state: dict[str, list[float]] = {}
+
+    def _evict(self, now: float) -> None:
+        if len(self.state) < self._MAX_KEYS:
+            return
+        cutoff = now - self._IDLE_EXPIRE
+        for k in [k for k, v in self.state.items() if v[1] < cutoff]:
+            del self.state[k]
+        if len(self.state) >= self._MAX_KEYS:
+            for k in sorted(self.state, key=lambda k: self.state[k][1])[:len(self.state) - self._MAX_KEYS + 1]:
+                del self.state[k]
 
     def allow(self, key: str, cost: float = 1.0) -> bool:
-        st = self.state[key]
         now = time.monotonic()
+        self._evict(now)
+        st = self.state.get(key)
+        if st is None:
+            st = [float(self.burst), now]
+            self.state[key] = st
         st[0] = min(self.burst, st[0] + (now - st[1]) * self.rate)
         st[1] = now
         if st[0] >= cost:

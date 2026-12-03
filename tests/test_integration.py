@@ -229,7 +229,7 @@ def test_rate_limit_and_security_headers(settings, bundle):
 def test_models_endpoints_and_frontends(client):
     h = login(client, "admin")
     assert "registry" in client.get("/api/models", headers=h).json()
-    assert client.get("/").status_code == 200 and "FRAUD//CONTROL" in client.get("/").text
+    assert client.get("/").status_code == 200 and "AEGISCLICK" in client.get("/").text
     assert client.get("/sim").status_code == 200 and client.get("/static/common.js").status_code == 200
     assert client.get("/api/analytics?since_minutes=60", headers=h).status_code == 200
 

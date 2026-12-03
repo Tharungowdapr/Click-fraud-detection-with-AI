@@ -1,93 +1,343 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AD NETWORK SIMULATOR</title><link rel="stylesheet" href="/static/app.css">
-<style>#app{grid-template-columns:1fr}nav{display:none}.ucard{display:grid;grid-template-columns:70px 1fr auto;gap:6px;align-items:center;padding:5px 8px;border-top:1px solid var(--bd);cursor:pointer}
-.ucard.sel{background:var(--panel2);outline:1px solid var(--info)}.ucard.blocked{opacity:.9;border-left:3px solid var(--crit)}.ad{padding:8px 10px;border:1px solid var(--bd);margin:4px;cursor:pointer;display:inline-block;min-width:130px}.ad.sel{border-color:var(--info);background:var(--panel2)}
-.big{width:100%;margin:3px 0}</style></head>
-<body><div id="app"><header><div class="brand">AD NETWORK SIMULATOR<small>ENVIRONMENT: LOCAL | MODE: SAFE SIMULATION</small></div>
-<div class="sys" id="sys"></div><div class="row-f"><a href="/" target="_blank">Open Control Center &rarr;</a><span class="muted m" id="who"></span></div></header>
-<main id="main">  <div class="grid" style="grid-template-columns:1.2fr 1fr 1fr">
- <div class="panel"><h3>USERS <span class="hint" id="ucount"></span></h3><div class="scroll" style="max-height:640px" id="users"></div></div>
- <div style="display:grid;gap:10px;align-content:start">
-  <div class="panel"><h3>ADVERTISEMENTS</h3><div class="body" id="ads"></div></div>
-  <div class="panel"><h3>MANUAL CLICK <span class="hint" id="selinfo">select a user and an ad</span></h3><div class="body">
-   <button class="big p" id="c1">CLICK AD (normal)</button><button class="big" id="c2">GENERATE 50 RAPID CLICKS</button><button class="big" id="c3">SIMULATE BOT (30 clicks, 1/s)</button><div id="clickres" class="hint m" style="margin-top:6px"></div></div></div>
-  <div class="panel"><h3>LAST DECISION</h3><div class="body" id="last"><span class="muted">no clicks yet</span></div></div></div>
- <div style="display:grid;gap:10px;align-content:start">
-  <div class="panel"><h3>SCENARIO BUILDER</h3><div class="body">
-   <label class="f">PROFILE</label><select id="kind" style="width:100%"><option value="normal">Normal traffic</option><option value="random">Random traffic</option><option value="burst">Rapid click burst</option><option value="bot">Bot attack</option><option value="click_farm">Click farm / distributed</option><option value="ip_rotation">IP rotation</option><option value="device_farm">Device farm</option><option value="low_and_slow">Low & slow</option><option value="campaign_hopping">Campaign hopping</option><option value="mimicry">Mimicry (human-like)</option></select>
-   <label class="f">INTENSITY <span id="iv" class="m">1.0</span></label><input type="range" id="int" min="0.5" max="10" step="0.5" value="1" style="width:100%">
-   <label class="f">DURATION (sec)</label><input id="dur" type="number" min="5" max="600" value="60" style="width:100%">
-   <label class="f">ACTORS / USERS (optional)</label><input id="nu" type="number" min="1" max="500" placeholder="default" style="width:100%">
-   <label class="f">CLICKS PER SECOND (optional)</label><input id="cr" type="number" min="0.1" max="2000" step="0.1" placeholder="default" style="width:100%">
-   <label class="f">TARGET CAMPAIGN (optional)</label><select id="tc" style="width:100%"><option value="">any</option></select>
-   <label class="f">TARGET USERS (comma-separated IDs, optional)</label><input id="tu" type="text" placeholder="U001,U002,U003" style="width:100%">
-   <label class="f">ATTACK TYPE (for labeling)</label><input id="atk" type="text" placeholder="e.g. bot_burst" style="width:100%">
-   <div class="row-f" style="margin-top:8px"><button class="p" id="start">START</button><button class="d" id="stop">STOP</button></div></div></div>
-  <div class="panel"><h3>RUNS & LIVE STATS</h3><div class="body m" id="runs"><span class="muted">idle</span></div></div>
-  <div class="panel"><h3>SAVED ATTACKS</h3><div class="scroll" style="max-height:220px" id="hist"></div></div></div></div></main></main>
-<footer id="foot">connecting...</footer></div>
-<div id="login" role="dialog" aria-modal="true"></div><div id="toasts" aria-live="polite"></div>
+<title>AegisClick — Traffic Simulator</title><link rel="stylesheet" href="/static/app.css">
+<style>
+#app {
+  grid-template-columns: 1fr;
+  grid-template-rows: 48px 1fr 28px;
+}
+nav { display: none; }
+.sim-env-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fbbf24;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+}
+.ucard {
+  display: grid;
+  grid-template-columns: 75px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.ucard:hover {
+  background: var(--bg-surface-elevated);
+}
+.ucard.sel {
+  background: var(--bg-surface-elevated);
+  border-left: 3px solid var(--brand-blue);
+}
+.ucard.blocked {
+  border-left: 3px solid var(--risk-crit);
+  background: rgba(239, 68, 68, 0.05);
+}
+.ad {
+  padding: 10px 12px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  margin: 4px;
+  cursor: pointer;
+  display: inline-block;
+  min-width: 140px;
+  transition: all 0.15s ease;
+}
+.ad:hover {
+  border-color: var(--text-muted);
+}
+.ad.sel {
+  border-color: var(--brand-blue);
+  background: var(--brand-blue-surface);
+}
+.big {
+  width: 100%;
+  margin: 4px 0;
+  padding: 8px 12px;
+  font-weight: 500;
+}
+</style></head>
+<body><div id="app">
+<header>
+  <div class="brand-wrapper">
+    <div class="brand-mark">
+      <span class="brand-title">AEGISCLICK SIMULATOR</span>
+      <span class="brand-sub">Safe Synthetic Traffic Generation</span>
+    </div>
+    <span class="sim-env-badge">DEMO WORKSPACE</span>
+  </div>
+  <div class="sys" id="sys"></div>
+  <div class="row-f">
+    <a href="/" target="_blank" class="link-subtle" style="font-size:12px;margin-right:8px">Open Analyst Console ↗</a>
+    <span class="muted m" id="who"></span>
+  </div>
+</header>
+
+<main id="main">
+  <div class="grid" style="grid-template-columns:1.2fr 1fr 1fr">
+    <div class="panel">
+      <h3>Synthetic Identities <span class="hint" id="ucount"></span></h3>
+      <div class="scroll" style="max-height:640px" id="users"></div>
+    </div>
+    
+    <div style="display:grid;gap:12px;align-content:start">
+      <div class="panel">
+        <h3>Available Advertisements</h3>
+        <div class="body" id="ads"></div>
+      </div>
+      
+      <div class="panel">
+        <h3>Manual Click Generation <span class="hint" id="selinfo">Select identity &amp; ad</span></h3>
+        <div class="body">
+          <button class="big p" id="c1">Dispatch 1 Normal Click</button>
+          <button class="big" id="c2">Generate 50 Rapid Bursts</button>
+          <button class="big" id="c3">Simulate Bot (30 clicks, 1/sec)</button>
+          <div id="clickres" class="hint m" style="margin-top:8px"></div>
+        </div>
+      </div>
+      
+      <div class="panel">
+        <h3>Engine Verdict for Last Click</h3>
+        <div class="body" id="last"><span class="muted">Awaiting manual click dispatch</span></div>
+      </div>
+    </div>
+    
+    <div style="display:grid;gap:12px;align-content:start">
+      <div class="panel">
+        <h3>Scenario Builder</h3>
+        <div class="body">
+          <label class="f" for="kind">Attack Profile</label>
+          <select id="kind" style="width:100%">
+            <option value="normal">Normal human traffic</option>
+            <option value="random">Random background noise</option>
+            <option value="burst">Rapid click burst (rate anomaly)</option>
+            <option value="bot">Scripted bot timing</option>
+            <option value="click_farm">Click farm (distributed IPs)</option>
+            <option value="ip_rotation">IP rotation (single identity)</option>
+            <option value="device_farm">Device farm (shared device)</option>
+            <option value="low_and_slow">Low &amp; slow stealth evasion</option>
+            <option value="campaign_hopping">Cross-campaign hopping</option>
+            <option value="mimicry">Human-like mimicry anomaly</option>
+          </select>
+          
+          <label class="f" for="int">Intensity Level <span id="iv" class="m">1.0</span></label>
+          <input type="range" id="int" min="0.5" max="10" step="0.5" value="1" style="width:100%">
+          
+          <label class="f" for="dur">Duration (Seconds)</label>
+          <input id="dur" type="number" min="5" max="600" value="60" style="width:100%">
+          
+          <label class="f" for="nu">Actors / Users (Optional)</label>
+          <input id="nu" type="number" min="1" max="500" placeholder="Default pool size" style="width:100%">
+          
+          <label class="f" for="cr">Clicks Per Second (Optional)</label>
+          <input id="cr" type="number" min="0.1" max="2000" step="0.1" placeholder="Profile default" style="width:100%">
+          
+          <label class="f" for="tc">Target Campaign (Optional)</label>
+          <select id="tc" style="width:100%"><option value="">Any campaign</option></select>
+          
+          <label class="f" for="tu">Target User IDs (Optional, comma-separated)</label>
+          <input id="tu" type="text" placeholder="e.g. U001, U002" style="width:100%">
+          
+          <label class="f" for="atk">Attack Scenario Label</label>
+          <input id="atk" type="text" placeholder="e.g. bot_burst_test" style="width:100%">
+          
+          <div class="row-f" style="margin-top:12px">
+            <button class="p" id="start">Launch Scenario</button>
+            <button class="d" id="stop">Halt All</button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="panel">
+        <h3>Active Runs &amp; Telemetry</h3>
+        <div class="body m" id="runs"><span class="muted">No simulation running</span></div>
+      </div>
+      
+      <div class="panel">
+        <h3>Saved Attack Scenarios</h3>
+        <div class="scroll" style="max-height:220px" id="hist"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="foot">connecting...</footer>
+</div>
+
+<div id="login" role="dialog" aria-modal="true"></div>
+<div id="toasts" aria-live="polite"></div>
+
 <script src="/static/common.js"></script>
-<script>$('#login').innerHTML=LOGIN_HTML;
+<script>
+$('#login').innerHTML=LOGIN_HTML;
 const S={user:null,ad:null,users:[],ads:[],stats:null,timers:[]};
-async function loadUsers(){try{S.users=await api('/api/users?limit=200');drawUsers()}catch{}}
-function drawUsers(){$('#ucount').textContent=S.users.length+' | blocked '+S.users.filter(u=>u.blocked).length;
+
+async function loadUsers(){
+  try{
+    S.users=await api('/api/users?limit=200');
+    drawUsers();
+  }catch{}
+}
+
+function drawUsers(){
+  $('#ucount').textContent=S.users.length+' total · '+S.users.filter(u=>u.blocked).length+' blocked';
   $('#users').innerHTML=S.users.map(u=>`<div class="ucard ${u.blocked?'blocked':''} ${S.user===u.user_id?'sel':''}" tabindex="0" data-u="${esc(u.user_id)}">
-   <b class="m">${esc(u.user_id)}</b><span class="hint m">${esc(u.device_id)} ${esc(u.ip)} ${esc(u.country)} age ${esc(u.account_age_days)}d<br>risk ${(u.risk).toFixed(2)}</span>${u.blocked?'<span class="tag CRITICAL">&#9679; BLOCKED</span>':`<span class="tag ${esc(u.level)}">${esc(u.level)}</span>`}</div>`).join('')}
-$('#users').onclick=e=>{const c=e.target.closest('.ucard');if(c){S.user=c.dataset.u;drawUsers();info()}};
-async function loadAds(){S.ads=await api('/api/ads');$('#ads').innerHTML=S.ads.map(a=>`<div class="ad m" tabindex="0" data-a="${esc(a.ad_id)}">${esc(a.ad_id)}<br><span class="hint">${esc(a.campaign_id)}</span></div>`).join('');
-  const cs=[...new Set(S.ads.map(a=>a.campaign_id))];$('#tc').innerHTML='<option value="">any</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('')}
-$('#ads').onclick=e=>{const a=e.target.closest('.ad');if(a){S.ad=a.dataset.a;$$('.ad').forEach(x=>x.classList.toggle('sel',x===a));info()}};
-function info(){$('#selinfo').textContent=(S.user||'?')+' -> '+(S.ad||'?')}
-async function click(profile,count){if(!S.user||!S.ad){toast('Select a user and an ad first');return}
-  try{const r=await api('/api/clicks',{method:'POST',body:{user_id:S.user,ad_id:S.ad,count,profile}});
-   $('#clickres').textContent=`accepted ${r.accepted} | rejected ${r.rejected}`+(r.blocked?' | USER BLOCKED':'');const d=r.decision;
-   $('#last').innerHTML=d?`<div class="row-f">${tag(d.level)} ${tag(d.action)} <span class="m">risk ${d.risk.toFixed(3)}</span></div><div class="hint m">rules: ${esc((d.rules||[]).join(', ')||'none')}</div>${r.blocked?`<div style="margin-top:6px;color:var(--crit)" class="m">${esc(S.user)} &#9679; BLOCKED<br>Reason: high fraud probability<br>Fraud score: ${(d.risk*100).toFixed(1)}%</div>`:''}`:'';
-   if(r.blocked)toast(S.user+' BLOCKED',true);loadUsers()}catch(e){toast(e.message)}}
-$('#c1').onclick=()=>click('normal',1);$('#c2').onclick=()=>click('rapid',50);$('#c3').onclick=()=>click('bot',30);
+    <b class="m">${esc(u.user_id)}</b>
+    <span class="hint m">${esc(u.device_id)} · ${esc(u.ip)} · ${esc(u.country)} · age ${esc(u.account_age_days)}d<br>risk score: ${(u.risk).toFixed(2)}</span>
+    ${u.blocked?'<span class="tag CRITICAL">● BLOCKED</span>':`<span class="tag ${esc(u.level)}">${esc(u.level)}</span>`}
+  </div>`).join('');
+}
+
+$('#users').onclick=e=>{
+  const c=e.target.closest('.ucard');
+  if(c){
+    S.user=c.dataset.u;
+    drawUsers();
+    info();
+  }
+};
+
+async function loadAds(){
+  S.ads=await api('/api/ads');
+  $('#ads').innerHTML=S.ads.map(a=>`<div class="ad m" tabindex="0" data-a="${esc(a.ad_id)}">
+    <b>${esc(a.ad_id)}</b><br><span class="hint">${esc(a.campaign_id)}</span>
+  </div>`).join('');
+  const cs=[...new Set(S.ads.map(a=>a.campaign_id))];
+  $('#tc').innerHTML='<option value="">Any campaign</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('');
+}
+
+$('#ads').onclick=e=>{
+  const a=e.target.closest('.ad');
+  if(a){
+    S.ad=a.dataset.a;
+    $$('.ad').forEach(x=>x.classList.toggle('sel',x===a));
+    info();
+  }
+};
+
+function info(){
+  $('#selinfo').textContent=(S.user||'Identity not selected')+' → '+(S.ad||'Ad not selected');
+}
+
+async function click(profile,count){
+  if(!S.user||!S.ad){
+    toast('Select both a user identity and an ad first');
+    return;
+  }
+  try{
+    const r=await api('/api/clicks',{method:'POST',body:{user_id:S.user,ad_id:S.ad,count,profile}});
+    $('#clickres').textContent=`Accepted: ${r.accepted} | Rejected: ${r.rejected}`+(r.blocked?' | IDENTITY BLOCKED':'');
+    const d=r.decision;
+    $('#last').innerHTML=d?`<div class="row-f">${tag(d.level)} ${tag(d.action)} <span class="m">Risk: ${d.risk.toFixed(3)}</span></div>
+      <div class="hint m" style="margin-top:4px">Rules triggered: ${esc((d.rules||[]).join(', ')||'none')}</div>
+      ${r.blocked?`<div style="margin-top:8px;color:var(--risk-crit)" class="m"><strong>${esc(S.user)} ● BLOCKED</strong><br>Reason: High fraud probability (${(d.risk*100).toFixed(1)}%)</div>`:''}`:'';
+    if(r.blocked)toast(S.user+' BLOCKED',true);
+    loadUsers();
+  }catch(e){
+    toast(e.message);
+  }
+}
+
+$('#c1').onclick=()=>click('normal',1);
+$('#c2').onclick=()=>click('rapid',50);
+$('#c3').onclick=()=>click('bot',30);
+
 $('#int').oninput=e=>$('#iv').textContent=(+e.target.value).toFixed(1);
-$('#start').onclick=async()=>{const b={intensity:+$('#int').value,duration:+$('#dur').value};if($('#nu').value)b.number_of_users=+$('#nu').value;if($('#cr').value)b.click_rate=+$('#cr').value;if($('#tc').value)b.target_campaign=$('#tc').value;if($('#tu').value)b.target_users=$('#tu').value.split(',').map(s=>s.trim()).filter(Boolean);if($('#atk').value)b.attack_type=$('#atk').value;
-  try{const r=await api('/api/simulation/'+$('#kind').value,{method:'POST',body:b});toast('Simulation running: '+r.kind+' ('+r.total+' events)')}catch(e){toast(e.message)}};
-$('#stop').onclick=async()=>{try{const r=await api('/api/simulation/stop',{method:'POST'});toast('Stopped '+r.stopped+' run(s)')}catch(e){toast(e.message)}};
+
+$('#start').onclick=async()=>{
+  const b={intensity:+$('#int').value,duration:+$('#dur').value};
+  if($('#nu').value)b.number_of_users=+$('#nu').value;
+  if($('#cr').value)b.click_rate=+$('#cr').value;
+  if($('#tc').value)b.target_campaign=$('#tc').value;
+  if($('#tu').value)b.target_users=$('#tu').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if($('#atk').value)b.attack_type=$('#atk').value;
+  try{
+    const r=await api('/api/simulation/'+$('#kind').value,{method:'POST',body:b});
+    toast('Simulation dispatched: '+r.kind+' ('+r.total+' events)');
+  }catch(e){
+    toast(e.message);
+  }
+};
+
+$('#stop').onclick=async()=>{
+  try{
+    const r=await api('/api/simulation/stop',{method:'POST'});
+    toast('Halted '+r.stopped+' simulation run(s)');
+  }catch(e){
+    toast(e.message);
+  }
+};
+
 async function loadRuns(){
- try{
-  const r=await api('/api/simulation/status');
-  if(!r.length){$('#runs').innerHTML='<span class="muted">idle</span>'}
-  else{$('#runs').innerHTML=r.slice(0,5).map(x=>'<div style="margin:4px 0"><span class="tag '+(x.state==='running'?'MEDIUM':'LOW')+'">'+esc(x.state)+'</span> #'+x.id+' '+esc(x.kind)+' '+x.emitted+'/'+x.total+' rejected '+x.rejected+'</div>').join('')}
-  const h=await api('/api/simulations/saved');
-  if(!h.length){$('#hist').innerHTML='<div class="empty">no saved attacks</div>';return}
-  $('#hist').innerHTML='<table>'+h.map(s=>{
-   const cells='<td class="m">#'+s.id+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.kind)+'</td>'
-     +'<td class="m">'+s.events+' ev</td><td>'+esc(s.duration||'')+'s</td>';
-   const btns='<button class="ghost" data-s="'+s.id+'" data-x="1">1x</button>'
-     +'<button class="ghost" data-s="'+s.id+'" data-x="10">10x</button>'
-     +'<button class="ghost" data-s="'+s.id+'" data-x="50">50x</button>'
-     +'<button class="ghost" data-s="'+s.id+'" onclick="exportSim(\''+s.id+'\')">Export</button>'
-     +'<button class="ghost" data-s="'+s.id+'" onclick="duplicateSim(\''+s.id+'\')">Dup</button>'
-     +'<button class="ghost" data-s="'+s.id+'" onclick="compareSim(\''+s.id+'\')">Compare</button>'
-     +'<button class="d" data-s="'+s.id+'" onclick="deleteSim(\''+s.id+'\')">Del</button>';
-   return '<tr>'+cells+'<td>'+btns+'</td></tr>'
-  }).join('')+'</table>';
- }catch(e){toast(e.message)}
-}
-$('#hist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.s;
-  if (b.dataset.x) {
-        try {
-            await api(`/api/simulations/${id}/replay?speed=${b.dataset.x}`,{method:'POST'});
-            toast('Replaying #' + id + ' at ' + b.dataset.x + 'x through Kafka-style pipeline');
-        } catch (er) {
-            toast(er.message);
-        }
+  try{
+    const r=await api('/api/simulation/status');
+    if(!r.length){
+      $('#runs').innerHTML='<span class="muted">No simulation active</span>';
+    } else {
+      $('#runs').innerHTML=r.slice(0,5).map(x=>`<div style="margin:4px 0">
+        <span class="tag ${x.state==='running'?'MEDIUM':'LOW'}">${esc(x.state)}</span> #${x.id} ${esc(x.kind)}: ${x.emitted}/${x.total} emitted · ${x.rejected} rejected
+      </div>`).join('');
     }
-  else if(b.onclick&&b.onclick.toString().includes('exportSim')){exportSim(id)}
-  else if(b.onclick&&b.onclick.toString().includes('duplicateSim')){duplicateSim(id)}
-  else if(b.onclick&&b.onclick.toString().includes('compareSim')){compareSim(id)}
-  else if(b.onclick&&b.onclick.toString().includes('deleteSim')){deleteSim(id)}
+    const h=await api('/api/simulations/saved');
+    if(!h.length){
+      $('#hist').innerHTML='<div class="empty">No saved attack templates</div>';
+      return;
+    }
+    $('#hist').innerHTML='<table>'+h.map(s=>{
+      const cells=`<td class="m">#${s.id}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.kind)}</td><td class="m">${s.events} ev</td><td class="m">${esc(s.duration||'')}s</td>`;
+      const btns=`<button class="ghost" data-s="${s.id}" data-x="1">1x</button>
+        <button class="ghost" data-s="${s.id}" data-x="10">10x</button>
+        <button class="ghost" data-s="${s.id}" data-x="50">50x</button>`;
+      return `<tr>${cells}<td>${btns}</td></tr>`;
+    }).join('')+'</table>';
+  }catch(e){
+    toast(e.message);
+  }
 }
-function onMsg(m){if(m.type==='stats'){S.stats=m.stats;const s=m.stats;$('#foot').textContent=`events ${fmt(s.total_events)} | ${fmt(s.events_per_sec,1)} ev/s | flagged ${fmt(s.flagged)} | blocked users ${s.blocked_users} | rejected clicks ${fmt(s.rejected)} | p50 ${s.latency_ms.p50}ms`;
-  $('#sys').innerHTML=`<span><span class="dot ${esc(m.health.status)}"></span>${esc(m.health.status)}</span><span class="muted">${esc(m.health.mode)}</span>`}
-  else if(m.type==='decisions'&&m.items.some(i=>i.blocked)){loadUsers()}}
-window.onAuthed=async()=>{$('#who').textContent=Auth.email+' ['+Auth.role+']';await loadAds();await loadUsers();connectWS(onMsg);setInterval(loadUsers,3000);setInterval(loadRuns,2000);loadRuns()};
-(async()=>{if(await ensureAuth())window.onAuthed()})();</script>
+
+$('#hist').onclick=async e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  const id=b.dataset.s;
+  if(b.dataset.x){
+    try{
+      await api(`/api/simulations/${id}/replay?speed=${b.dataset.x}`,{method:'POST'});
+      toast(`Replaying #${id} at ${b.dataset.x}x through pipeline`);
+    }catch(er){
+      toast(er.message);
+    }
+  }
+};
+
+function onMsg(m){
+  if(m.type==='stats'){
+    S.stats=m.stats;
+    const s=m.stats;
+    $('#foot').textContent=`Events: ${fmt(s.total_events)} · Rate: ${fmt(s.events_per_sec,1)} ev/s · Flagged: ${fmt(s.flagged)} · Blocked users: ${s.blocked_users} · Latency: p50 ${s.latency_ms.p50}ms`;
+    $('#sys').innerHTML=`<span><span class="dot ${esc(m.health.status)}"></span>SYSTEM ${esc(m.health.status)}</span><span class="muted">${esc(m.health.mode)}</span>`;
+  } else if(m.type==='decisions'&&m.items.some(i=>i.blocked)){
+    loadUsers();
+  }
+}
+
+window.onAuthed=async()=>{
+  $('#who').textContent=Auth.email+' ['+Auth.role+']';
+  await loadAds();
+  await loadUsers();
+  connectWS(onMsg);
+  setInterval(loadUsers,3000);
+  setInterval(loadRuns,2000);
+  loadRuns();
+};
+
+(async()=>{
+  if(await ensureAuth())window.onAuthed();
+})();
+</script>
 </body></html>

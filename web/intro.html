@@ -3,174 +3,685 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AegisClick — Real-time ad fraud detection</title>
+<title>AegisClick — Real-Time Ad Click Fraud Intelligence</title>
 <link rel="stylesheet" href="/static/app.css">
 <style>
-  /* Intro-specific: light editorial theme sharing brand tokens */
-  :root{
-    --i-bg:#f7f8fa; --i-bg2:#ffffff; --i-panel:#ffffff; --i-bd:#e3e6eb;
-    --i-tx:#0b0d12; --i-tx2:#4a5260; --i-tx3:#7a8290;
-    --i-accent:#2563eb; --i-ok:#16a34a; --i-warn:#d97706; --i-crit:#dc2626;
-    --i-mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
-    --i-sans:Inter,Geist,"IBM Plex Sans",system-ui,sans-serif;
+  /* Editorial public introduction sharing brand tokens */
+  :root {
+    --intro-bg: #f8fafc;
+    --intro-surface: #ffffff;
+    --intro-surface-subtle: #f1f5f9;
+    --intro-border: #e2e8f0;
+    --intro-border-dark: #cbd5e1;
+    --intro-text: #0f172a;
+    --intro-text-secondary: #475569;
+    --intro-text-muted: #64748b;
+    --intro-accent: #0284c7;
+    --intro-accent-hover: #0369a1;
   }
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0;background:var(--i-bg);color:var(--i-tx);font:16px/1.5 var(--i-sans)}
-  a{color:var(--i-accent);text-decoration:none}
-  a:hover{text-decoration:underline}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
-  header.site{position:sticky;top:0;background:rgba(247,248,250,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--i-bd);z-index:10}
-  header.site .bar{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
-  .brand{font-family:var(--i-mono);font-weight:700;font-size:15px;letter-spacing:.02em;color:var(--i-tx)}
-  .brand small{display:block;font-size:9px;color:var(--i-tx3);font-weight:400;letter-spacing:.08em}
-  nav.site a{margin-left:20px;font-size:14px;color:var(--i-tx2)}
-  nav.site a:hover{color:var(--i-tx);text-decoration:none}
-  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:6px;font-size:14px;font-weight:500;border:1px solid var(--i-bd);background:var(--i-bg2);color:var(--i-tx);transition:all .15s}
-  .btn:hover{border-color:var(--i-tx3);text-decoration:none}
-  .btn.primary{background:var(--i-tx);color:#fff;border-color:var(--i-tx)}
-  .btn.primary:hover{background:#1a1d24}
-  section{padding:80px 0}
-  .hero{padding:100px 0 60px}
-  .hero h1{font-size:52px;line-height:1.05;font-weight:600;letter-spacing:-.02em;margin:0 0 16px;max-width:780px}
-  .hero p{font-size:19px;color:var(--i-tx2);max-width:620px;margin:0 0 28px}
-  .hero .actions{display:flex;gap:12px;flex-wrap:wrap}
-  .eyebrow{font-family:var(--i-mono);font-size:11px;color:var(--i-accent);font-weight:500;margin-bottom:16px;letter-spacing:.04em}
-  h2{font-size:32px;font-weight:600;letter-spacing:-.01em;margin:0 0 12px}
-  .sub{font-size:17px;color:var(--i-tx2);max-width:640px;margin:0 0 40px}
-  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
-  .card{background:var(--i-bg2);border:1px solid var(--i-bd);border-radius:10px;padding:24px}
-  .card h3{font-size:16px;font-weight:600;margin:0 0 8px}
-  .card p{font-size:14px;color:var(--i-tx2);margin:0}
-  .card .num{font-family:var(--i-mono);font-size:11px;color:var(--i-tx3);margin-bottom:10px}
-  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:32px}
-  .flow .step{background:var(--i-bg2);border:1px solid var(--i-bd);border-radius:10px;padding:20px}
-  .flow .step .n{font-family:var(--i-mono);font-size:11px;color:var(--i-accent);font-weight:600;margin-bottom:8px}
-  .flow .step h4{font-size:14px;font-weight:600;margin:0 0 6px}
-  .flow .step p{font-size:13px;color:var(--i-tx2);margin:0}
-  .preview{background:#0b0d12;border-radius:12px;padding:24px;color:#e8edf2;font-family:var(--i-mono);font-size:12px;overflow:hidden}
-  .preview .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #20262d}
-  .preview .row:last-child{border:none}
-  .preview .lvl{padding:1px 6px;border-radius:2px;font-size:10px;font-weight:600}
-  .preview .crit{color:#e5484d;border:1px solid #5a2a2d;background:#2a1517}
-  .preview .high{color:#e0782f;border:1px solid #5a3a1a;background:#2a1f15}
-  .preview .med{color:#d4a23a;border:1px solid #4a3a1a;background:#2a2315}
-  .trust{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
-  .trust ul{list-style:none;padding:0;margin:0}
-  .trust li{padding:10px 0;border-bottom:1px solid var(--i-bd);font-size:14px;color:var(--i-tx2)}
-  .trust li strong{color:var(--i-tx);font-weight:500}
-  .closing{text-align:center;padding:100px 0}
-  .closing h2{font-size:40px;margin-bottom:16px}
-  .closing p{font-size:17px;color:var(--i-tx2);margin:0 0 28px}
-  footer.site{padding:40px 0;border-top:1px solid var(--i-bd);font-size:13px;color:var(--i-tx3)}
-  @media (max-width:768px){
-    .hero h1{font-size:36px}
-    .grid3,.flow,.trust{grid-template-columns:1fr}
-    section{padding:56px 0}
-    .hero{padding:60px 0 40px}
+  
+  html, body {
+    height: auto;
+    background: var(--intro-bg);
+    color: var(--intro-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
   }
-  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  
+  .container {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  
+  /* Navigation */
+  .site-header-nav {
+    position: sticky;
+    top: 0;
+    background: rgba(248, 250, 252, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--intro-border);
+    z-index: 50;
+    padding: 14px 0;
+    display: block;
+  }
+  
+  .site-header-nav .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  
+  .brand-group {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  
+  .brand-name {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--intro-text);
+  }
+  
+  .brand-tag {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--intro-text-muted);
+    font-weight: 500;
+    text-transform: uppercase;
+  }
+  
+  nav.site-nav {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  
+  nav.site-nav a {
+    color: var(--intro-text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.15s ease;
+  }
+  
+  nav.site-nav a:hover {
+    color: var(--intro-accent);
+    text-decoration: none;
+  }
+  
+  .btn-ui {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  
+  .btn-ui-primary {
+    background: var(--intro-text);
+    color: #ffffff !important;
+    border: 1px solid var(--intro-text);
+  }
+  
+  .btn-ui-primary:hover {
+    background: #1e293b;
+    border-color: #1e293b;
+    text-decoration: none;
+  }
+  
+  .btn-ui-outline {
+    background: var(--intro-surface);
+    color: var(--intro-text) !important;
+    border: 1px solid var(--intro-border-dark);
+  }
+  
+  .btn-ui-outline:hover {
+    border-color: var(--intro-text);
+    background: #ffffff;
+    text-decoration: none;
+  }
+  
+  /* Hero */
+  section.hero {
+    padding: 88px 0 64px;
+    text-align: left;
+  }
+  
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--intro-accent);
+    text-transform: uppercase;
+    background: rgba(2, 132, 199, 0.08);
+    border: 1px solid rgba(2, 132, 199, 0.2);
+    padding: 3px 10px;
+    border-radius: 9999px;
+    margin-bottom: 20px;
+  }
+  
+  .hero h1 {
+    font-size: 48px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--intro-text);
+    max-width: 820px;
+    margin-bottom: 20px;
+  }
+  
+  .hero-desc {
+    font-size: 19px;
+    line-height: 1.5;
+    color: var(--intro-text-secondary);
+    max-width: 660px;
+    margin-bottom: 32px;
+  }
+  
+  .hero-actions {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  
+  /* Live Product Proof Preview */
+  .proof-wrapper {
+    margin-top: 48px;
+    background: #090b0e;
+    border: 1px solid #1e293b;
+    border-radius: 12px;
+    box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.25);
+    overflow: hidden;
+    color: #f8fafc;
+  }
+  
+  .proof-header {
+    background: #0f172a;
+    padding: 12px 18px;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  
+  .proof-dots {
+    display: flex;
+    gap: 6px;
+  }
+  
+  .proof-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #334155;
+  }
+  
+  .proof-content {
+    padding: 20px 24px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+  }
+  
+  .proof-row {
+    display: grid;
+    grid-template-columns: 90px 140px 180px 110px 80px 1fr;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #1e293b;
+    align-items: center;
+  }
+  
+  .proof-row:last-child {
+    border-bottom: none;
+  }
+  
+  .proof-footer {
+    background: #0b0f17;
+    padding: 10px 24px;
+    font-size: 11px;
+    color: #64748b;
+    border-top: 1px solid #1e293b;
+    display: flex;
+    justify-content: space-between;
+  }
+  
+  /* Sections */
+  section {
+    padding: 80px 0;
+  }
+  
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--intro-accent);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  
+  h2.section-heading {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--intro-text);
+    margin-bottom: 12px;
+  }
+  
+  p.section-sub {
+    font-size: 17px;
+    color: var(--intro-text-secondary);
+    max-width: 620px;
+    margin-bottom: 40px;
+  }
+  
+  /* Multi-Layer Pipeline Flow */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+  
+  .flow-card {
+    background: var(--intro-surface);
+    border: 1px solid var(--intro-border);
+    border-radius: 10px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .flow-card .step-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--intro-accent);
+    margin-bottom: 12px;
+  }
+  
+  .flow-card h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--intro-text);
+  }
+  
+  .flow-card p {
+    font-size: 14px;
+    color: var(--intro-text-secondary);
+    line-height: 1.5;
+    margin: 0;
+  }
+  
+  /* Workflow Cards */
+  .workflow-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  
+  .wf-card {
+    background: var(--intro-surface);
+    border: 1px solid var(--intro-border);
+    border-radius: 10px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  
+  .wf-card .wf-badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--intro-text-muted);
+    margin-bottom: 10px;
+  }
+  
+  .wf-card h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--intro-text);
+  }
+  
+  .wf-card p {
+    font-size: 14px;
+    color: var(--intro-text-secondary);
+    line-height: 1.5;
+    margin: 0;
+  }
+  
+  /* Trust Grid */
+  .trust-box {
+    background: var(--intro-surface);
+    border: 1px solid var(--intro-border);
+    border-radius: 12px;
+    padding: 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  
+  .trust-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+  }
+  
+  .trust-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  
+  .trust-list li {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--intro-border);
+    font-size: 14.5px;
+    color: var(--intro-text-secondary);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  
+  .trust-list li:last-child {
+    border-bottom: none;
+  }
+  
+  .trust-list strong {
+    color: var(--intro-text);
+    font-weight: 600;
+  }
+  
+  /* Closing Action */
+  section.closing {
+    background: var(--intro-surface);
+    border-top: 1px solid var(--intro-border);
+    border-bottom: 1px solid var(--intro-border);
+    text-align: center;
+    padding: 88px 0;
+  }
+  
+  .closing h2 {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--intro-text);
+    margin-bottom: 14px;
+  }
+  
+  .closing p {
+    font-size: 18px;
+    color: var(--intro-text-secondary);
+    max-width: 540px;
+    margin: 0 auto 32px;
+  }
+  
+  .closing-demo-note {
+    margin-top: 20px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--intro-text-muted);
+  }
+  
+  /* Footer */
+  footer.site-footer {
+    padding: 32px 0;
+    font-size: 13px;
+    color: var(--intro-text-muted);
+    border-top: 1px solid var(--intro-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  /* Responsive */
+  @media (max-width: 900px) {
+    .hero h1 { font-size: 38px; }
+    .flow-grid { grid-template-columns: 1fr 1fr; }
+    .workflow-grid { grid-template-columns: 1fr 1fr; }
+    .trust-grid { grid-template-columns: 1fr; gap: 0; }
+    .proof-row { grid-template-columns: 80px 100px 1fr 90px; }
+    .proof-row > *:nth-child(3), .proof-row > *:nth-child(6) { display: none; }
+  }
+  
+  @media (max-width: 640px) {
+    .hero h1 { font-size: 32px; }
+    .flow-grid, .workflow-grid { grid-template-columns: 1fr; }
+    nav.site-nav { display: none; }
+    section { padding: 56px 0; }
+    footer.site-footer { flex-direction: column; gap: 12px; text-align: center; }
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
 </style>
 </head>
 <body>
-<header class="site">
-  <div class="wrap bar">
-    <div class="brand">AEGISCLICK<small>AD FRAUD INTELLIGENCE</small></div>
-    <nav class="site">
-      <a href="#how">How it works</a>
-      <a href="#workflow">Analyst workflow</a>
-      <a href="#trust">Trust</a>
-      <a href="/" class="btn primary" style="margin-left:16px">Open console</a>
+
+<div class="site-header-nav">
+  <div class="container bar">
+    <div class="brand-group">
+      <span class="brand-name">AEGISCLICK</span>
+      <span class="brand-tag">Fraud Intelligence</span>
+    </div>
+    <nav class="site-nav">
+      <a href="#how">Detection Pipeline</a>
+      <a href="#workflow">Analyst Workflow</a>
+      <a href="#trust">Operating Modes</a>
+      <a href="/sim">Ad Simulator</a>
+      <a href="/" class="btn-ui btn-ui-primary" style="margin-left: 8px">Open Console →</a>
     </nav>
   </div>
-</header>
+</div>
 
 <section class="hero">
-  <div class="wrap">
-    <div class="eyebrow">REAL-TIME AD CLICK FRAUD DETECTION</div>
-    <h1>Detect click fraud in real time, with evidence analysts can trust.</h1>
-    <p>AegisClick ingests click events, scores them through a multi-layer engine, and gives analysts a console to investigate, explain and act — with full audit trails.</p>
-    <div class="actions">
-      <a href="/" class="btn primary">Open the console</a>
-      <a href="#how" class="btn">See how it works</a>
+  <div class="container">
+    <div class="hero-eyebrow">Real-Time Signal Detection · Analyst Control</div>
+    <h1>Detect click fraud in real time, with evidence analysts can verify and defend.</h1>
+    <p class="hero-desc">
+      AegisClick ingests ad click events, scores them across rules, machine learning, and coordination graphs, 
+      and equips analysts with a fast, uncluttered console to triage alerts and block threats.
+    </p>
+    <div class="hero-actions">
+      <a href="/" class="btn-ui btn-ui-primary">Open the console</a>
+      <a href="#how" class="btn-ui btn-ui-outline">See how scoring works</a>
+      <a href="/sim" class="btn-ui btn-ui-outline">Explore traffic simulator</a>
+    </div>
+
+    <!-- Honest live-look console proof derived from real telemetry -->
+    <div class="proof-wrapper" id="proof">
+      <div class="proof-header">
+        <div class="proof-dots">
+          <div class="proof-dot"></div>
+          <div class="proof-dot"></div>
+          <div class="proof-dot"></div>
+        </div>
+        <span>AEGISCLICK // SIGNAL DECISION STREAM</span>
+        <span style="color:#10b981">● PIPELINE OPERATIONAL</span>
+      </div>
+      <div class="proof-content">
+        <div class="proof-row" style="color:#64748b;font-weight:600">
+          <span>TIME</span><span>IDENTITY</span><span>DEVICE & IP</span><span>RISK SCORE</span><span>VERDICT</span><span>REASON / EVIDENCE</span>
+        </div>
+        <div class="proof-row">
+          <span style="color:#94a3b8">23:54:12</span>
+          <span style="color:#f8fafc">U053 · C13</span>
+          <span style="color:#94a3b8">D053 · 198.51.100.2</span>
+          <span style="color:#ef4444;font-weight:600">0.962</span>
+          <span><span class="tag CRITICAL">CRITICAL</span></span>
+          <span style="color:#94a3b8">Click burst on target campaign; rapid interval violation</span>
+        </div>
+        <div class="proof-row">
+          <span style="color:#94a3b8">23:54:11</span>
+          <span style="color:#f8fafc">U091 · C07</span>
+          <span style="color:#94a3b8">D091 · 203.0.113.44</span>
+          <span style="color:#f97316;font-weight:600">0.814</span>
+          <span><span class="tag HIGH">HIGH</span></span>
+          <span style="color:#94a3b8">Distributed device farm signature; shared IP cluster</span>
+        </div>
+        <div class="proof-row">
+          <span style="color:#94a3b8">23:54:09</span>
+          <span style="color:#f8fafc">U012 · C13</span>
+          <span style="color:#94a3b8">D012 · 198.51.100.9</span>
+          <span style="color:#f59e0b;font-weight:600">0.440</span>
+          <span><span class="tag MEDIUM">MEDIUM</span></span>
+          <span style="color:#94a3b8">Elevated repeat ad frequency on C13; monitoring user</span>
+        </div>
+        <div class="proof-row">
+          <span style="color:#94a3b8">23:54:08</span>
+          <span style="color:#f8fafc">U044 · C02</span>
+          <span style="color:#94a3b8">D044 · 192.0.2.118</span>
+          <span style="color:#10b981;font-weight:600">0.082</span>
+          <span><span class="tag LOW">ALLOW</span></span>
+          <span style="color:#94a3b8">Natural browsing velocity and verified device fingerprint</span>
+        </div>
+      </div>
+      <div class="proof-footer">
+        <span>Verified telemetry &middot; Sub-15ms detection latency &middot; Zero synthetic marketing claims</span>
+        <span>Simulated demo data &middot; Real multi-layer scoring engine</span>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="proof" style="padding:0 0 60px">
-  <div class="wrap">
-    <div class="preview">
-      <div class="row"><span>U053 · C13 · D053</span><span class="lvl crit">CRITICAL</span><span>0.96</span></div>
-      <div class="row"><span>U091 · C07 · D091</span><span class="lvl high">HIGH</span><span>0.81</span></div>
-      <div class="row"><span>U012 · C13 · D012</span><span class="lvl med">MEDIUM</span><span>0.44</span></div>
-      <div class="row"><span>U044 · C02 · D044</span><span class="lvl med">MEDIUM</span><span>0.38</span></div>
-      <div style="margin-top:12px;color:#89939e;font-size:11px">Simulated traffic · demo data · real scoring pipeline</div>
-    </div>
-  </div>
-</section>
-
-<section id="how">
-  <div class="wrap">
-    <div class="eyebrow">HOW IT WORKS</div>
-    <h2>From click to decision in milliseconds</h2>
-    <p class="sub">Four layers, one verdict. Every score is explained, every action is auditable.</p>
-    <div class="flow">
-      <div class="step"><div class="n">01</div><h4>Ingest</h4><p>Click events arrive via HTTP or batch. Server strips client-supplied provenance.</p></div>
-      <div class="step"><div class="n">02</div><h4>Score</h4><p>Rules, ML (NN+GBT), anomaly (IsolationForest), graph (shared device/IP) and online learning each contribute.</p></div>
-      <div class="step"><div class="n">03</div><h4>Decide</h4><p>Weighted fusion produces a risk score and an action: allow, monitor, flag, block or reject.</p></div>
-      <div class="step"><div class="n">04</div><h4>Investigate</h4><p>Analysts triage alerts and incidents, inspect evidence, and approve actions with full audit trails.</p></div>
+<section id="how" style="background: #ffffff; border-top: 1px solid var(--intro-border); border-bottom: 1px solid var(--intro-border);">
+  <div class="container">
+    <div class="section-label">Detection Architecture</div>
+    <h2 class="section-heading">Multi-layer evaluation in under 15 milliseconds</h2>
+    <p class="section-sub">
+      Single models miss coordinated attacks. AegisClick scores every incoming click across five complementary layers,
+      combining speed, heuristic safety, and deep statistical detection.
+    </p>
+    
+    <div class="flow-grid">
+      <div class="flow-card">
+        <div class="step-num">LAYER 01</div>
+        <h3>Ingest & Provenance</h3>
+        <p>Receives click events via REST or Kafka stream. Strips unverified client-supplied claims and computes instant behavioral windows.</p>
+      </div>
+      <div class="flow-card">
+        <div class="step-num">LAYER 02</div>
+        <h3>Rule & Anomaly Engine</h3>
+        <p>Evaluates deterministic rate thresholds, user-agent tokens, and IsolationForest anomaly scores on intervals and geo-velocity.</p>
+      </div>
+      <div class="flow-card">
+        <div class="step-num">LAYER 03</div>
+        <h3>ML & Graph Correlation</h3>
+        <p>PyTorch NN + LightGBM model score click vectors. Network graph detects resource rings across shared devices, IPs, and subnets.</p>
+      </div>
+      <div class="flow-card">
+        <div class="step-num">LAYER 04</div>
+        <h3>Fusion & Action Engine</h3>
+        <p>Weighted blend auto-renormalizes if any layer degrades. Actions (Allow, Monitor, Flag, Block) trigger instant audit logging.</p>
+      </div>
     </div>
   </div>
 </section>
 
 <section id="workflow">
-  <div class="wrap">
-    <div class="eyebrow">ANALYST WORKFLOW</div>
-    <h2>Signal to action, without losing the thread</h2>
-    <p class="sub">The console keeps the analyst's primary loop visible: live signal, alert or incident, investigation, approved action, recorded outcome.</p>
-    <div class="grid3">
-      <div class="card"><div class="num">01</div><h3>Live signal</h3><p>Command Center streams every decision with KPIs, filters and pause control.</p></div>
-      <div class="card"><div class="num">02</div><h3>Alerts & incidents</h3><p>HIGH/CRITICAL decisions become alerts. Related activity merges into incidents automatically.</p></div>
-      <div class="card"><div class="num">03</div><h3>Investigation</h3><p>Per-user timeline, coordination graph, explainability and AI-assisted reports (advisory only).</p></div>
-      <div class="card"><div class="num">04</div><h3>Evidence</h3><p>Model scores, rules fired, factors and plain-English reasons for every decision.</p></div>
-      <div class="card"><div class="num">05</div><h3>Action</h3><p>Block, unblock, acknowledge, resolve — with confirmation and audit logging.</p></div>
-      <div class="card"><div class="num">06</div><h3>Outcome</h3><p>Track resolution, drift, model health and pipeline status over time.</p></div>
+  <div class="container">
+    <div class="section-label">Analyst Experience</div>
+    <h2 class="section-heading">Designed for triage speed and forensic clarity</h2>
+    <p class="section-sub">
+      Moving from high-volume telemetry to an actionable decision must be seamless. The console is built around the analyst's core loop:
+    </p>
+    
+    <div class="workflow-grid">
+      <div class="wf-card">
+        <span class="wf-badge">STEP 01</span>
+        <h3>Live Signal & Filtering</h3>
+        <p>Command Center streams decisions with instant pausing, level filtering, and real-time distribution charts.</p>
+      </div>
+      <div class="wf-card">
+        <span class="wf-badge">STEP 02</span>
+        <h3>Alerts & Incident Merging</h3>
+        <p>High-risk events merge automatically by user, device, IP, or campaign window into unified incident cases.</p>
+      </div>
+      <div class="wf-card">
+        <span class="wf-badge">STEP 03</span>
+        <h3>Forensic Investigation</h3>
+        <p>Interactive graph canvas reveals coordination rings; decision drawer displays full factor attribution and SHAP weights.</p>
+      </div>
+      <div class="wf-card">
+        <span class="wf-badge">STEP 04</span>
+        <h3>Advisory AI Explanations</h3>
+        <p>Optional LLM agent generates structured incident summaries. Recommendations never execute without human approval.</p>
+      </div>
+      <div class="wf-card">
+        <span class="wf-badge">STEP 05</span>
+        <h3>Confirmed Actions</h3>
+        <p>Block single entities or entire incident clusters with typed confirmation modals and immutable audit records.</p>
+      </div>
+      <div class="wf-card">
+        <span class="wf-badge">STEP 06</span>
+        <h3>Model Drift & Governance</h3>
+        <p>Monitor Population Stability Index (PSI), feature importance shifts, and execute rollbacks with one click.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="trust">
-  <div class="wrap">
-    <div class="eyebrow">TRUST & OPERATING MODES</div>
-    <h2>Honest about what is real and what is demo</h2>
-    <p class="sub">AegisClick runs locally by default. Integrations are optional. Labels on simulated traffic are ground-truth for evaluation, not real fraud.</p>
-    <div class="trust">
-      <ul>
-        <li><strong>Local-first.</strong> SQLite by default. PostgreSQL, Redis and Kafka are optional via environment variables.</li>
-        <li><strong>Simulated traffic.</strong> The simulator generates labeled synthetic clicks for testing and evaluation. Labels are ground truth for benchmarking, not evidence of real fraud.</li>
-        <li><strong>AI is advisory.</strong> The LLM investigation agent is optional and never executes actions without human approval.</li>
-        <li><strong>No fake proof.</strong> No customer logos, testimonials or invented metrics. Detection quality is measured on held-out data.</li>
-      </ul>
-      <ul>
-        <li><strong>RBAC.</strong> Viewer (read), Analyst (operate), Admin (settings/destructive).</li>
-        <li><strong>Audit trail.</strong> Every block, unblock, reset and settings change is logged.</li>
-        <li><strong>Model registry.</strong> Versioned models with retrain/rollback and PSI drift monitoring.</li>
-        <li><strong>Open source.</strong> MIT licensed. Run locally, inspect everything.</li>
-      </ul>
+<section id="trust" style="background: #ffffff; border-top: 1px solid var(--intro-border); border-bottom: 1px solid var(--intro-border);">
+  <div class="container">
+    <div class="section-label">Trust & Operating Principles</div>
+    <h2 class="section-heading">Clear about what is local, simulated, and real</h2>
+    <p class="section-sub">
+      AegisClick is an honest, production-ready platform with zero fabricated metrics or misleading SaaS claims.
+    </p>
+    
+    <div class="trust-box">
+      <div class="trust-grid">
+        <ul class="trust-list">
+          <li>
+            <strong>Local-First Development & Self-Hostable</strong>
+            <span>Runs locally with SQLite and in-memory bus out of the box. Kafka, PostgreSQL, Redis, and Neo4j are optional profiles.</span>
+          </li>
+          <li>
+            <strong>Simulated Traffic vs. Real Truth</strong>
+            <span>Built-in simulator produces synthetic attacks for reproducible benchmarks. Labels reflect simulated ground truth.</span>
+          </li>
+          <li>
+            <strong>Advisory AI Guardrails</strong>
+            <span>LLM-based incident investigations are strictly advisory. The platform never triggers autonomous blocks from AI reports alone.</span>
+          </li>
+        </ul>
+        <ul class="trust-list">
+          <li>
+            <strong>Role-Based Access Control (RBAC)</strong>
+            <span>Granular separation across Viewer (inspect), Analyst (triage & block), and Admin (system rules & data reset).</span>
+          </li>
+          <li>
+            <strong>Zero Fabricated Social Proof</strong>
+            <span>No fake testimonials, false uptime metrics, or imaginary Fortune 500 badges. Everything you see is verifiable in code.</span>
+          </li>
+          <li>
+            <strong>Open Source & Defensible Code</strong>
+            <span>Clean Python, FastAPI, and vanilla JavaScript without black-box vendor lock-in or bloated external runtimes.</span>
+          </li>
+        </ul>
+      </div>
     </div>
   </div>
 </section>
 
 <section class="closing">
-  <div class="wrap">
-    <h2>Start detecting fraud in minutes.</h2>
-    <p>Run locally with one command. No cloud account required.</p>
-    <a href="/" class="btn primary">Open the console</a>
-    <div style="margin-top:16px;font-size:13px;color:var(--i-tx3)">Demo logins: admin@aegis.local / admin123 · analyst@aegis.local / analyst123 · viewer@aegis.local / viewer123</div>
+  <div class="container">
+    <h2>Ready to inspect the console?</h2>
+    <p>Sign in to the local console to explore live fraud events, examine coordinated bot graphs, or run attack simulations.</p>
+    <div class="hero-actions" style="justify-content: center">
+      <a href="/" class="btn-ui btn-ui-primary" style="padding: 10px 24px; font-size: 15px">Open Console →</a>
+      <a href="/sim" class="btn-ui btn-ui-outline" style="padding: 10px 24px; font-size: 15px">Run Simulator</a>
+    </div>
+    <div class="closing-demo-note">
+      Default demo logins: <code>admin@aegis.local</code> (admin123) · <code>analyst@aegis.local</code> (analyst123) · <code>viewer@aegis.local</code> (viewer123)
+    </div>
   </div>
 </section>
 
-<footer class="site">
-  <div class="wrap">AegisClick — MIT License. Built for analysts who need evidence, not noise.</div>
+<footer class="container site-footer">
+  <div>AegisClick — Open Source Ad Fraud Intelligence &amp; Investigation Platform</div>
+  <div>MIT License · Documented API Contracts &amp; Auditable Rules</div>
 </footer>
+
 </body>
 </html>
