@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import json
+import os
+import secrets
 import time
 import warnings
 
@@ -25,6 +27,11 @@ def _fresh(settings, bundle) -> Pipeline:
 
 
 def run(n_users: int = 1500, http_events: int = 4000) -> dict:
+    # The app seeds accounts from env on first boot; use explicit credentials, never a demo default.
+    analyst_pwd = os.environ.get("ANALYST_PASSWORD") or secrets.token_urlsafe(24)
+    os.environ["ANALYST_PASSWORD"] = analyst_pwd
+    for key in ("ADMIN_PASSWORD", "VIEWER_PASSWORD"):
+        os.environ.setdefault(key, secrets.token_urlsafe(24))
     s = load_settings()
     bundle = ensure_models(s)
     events = build_episode(901, n_users=n_users)
@@ -57,7 +64,7 @@ def run(n_users: int = 1500, http_events: int = 4000) -> dict:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         with TestClient(create_app(s2, bundle=bundle)) as c:
-            tok = c.post("/api/auth/login", json={"email": "analyst@aegis.local", "password": "analyst123"}).json()["token"]
+            tok = c.post("/api/auth/login", json={"email": "analyst@aegis.local", "password": analyst_pwd}).json()["token"]
             h = {"Authorization": "Bearer " + tok}
             payload = [e.public().model_dump() for e in build_episode(902, n_users=800)[:http_events]]
             t0 = time.perf_counter()

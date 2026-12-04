@@ -1,6 +1,7 @@
 """Helpers shared by the Playwright tests: signing in and pushing traffic through the real API."""
 from __future__ import annotations
 
+import os
 import time
 
 
@@ -19,7 +20,7 @@ def login(page, who: str = "admin") -> None:
     """Sign in through the real login form."""
     page.wait_for_selector("#login.on", timeout=15_000)
     page.fill("#lemail", f"{who}@aegis.local")
-    page.fill("#lpass", f"{who}123")
+    page.fill("#lpass", os.environ[f"{who.upper()}_PASSWORD"])
     page.click("#login button.p")
     wait_class(page, "#login", False)
 

@@ -1,4 +1,5 @@
 """Steps 6-8: combined / targeted analysis, event log, saved attacks, pattern library."""
+import os
 import time
 
 import pytest
@@ -141,7 +142,8 @@ def client(settings, bundle):
 
 
 def auth(client, who="analyst"):
-    r = client.post("/api/auth/login", json={"email": f"{who}@aegis.local", "password": f"{who}123"})
+    r = client.post("/api/auth/login", json={"email": f"{who}@aegis.local",
+                                             "password": os.environ[f"{who.upper()}_PASSWORD"]})
     assert r.status_code == 200, r.text
     return {"Authorization": "Bearer " + r.json()["token"]}
 

@@ -2,6 +2,7 @@
 Usage: python scripts/demo.py [--url http://localhost:8000] [--only bot]"""
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -18,9 +19,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="http://localhost:8000")
     ap.add_argument("--only", help="run just one attack kind")
-    ap.add_argument("--email", default="analyst@aegis.local")
-    ap.add_argument("--password", default="analyst123")
+    ap.add_argument("--email", default=os.environ.get("ANALYST_EMAIL", "analyst@aegis.local"))
+    ap.add_argument("--password", default=os.environ.get("ANALYST_PASSWORD"))
     a = ap.parse_args()
+    if not a.password:
+        sys.exit("set ANALYST_PASSWORD (or pass --password); first-boot passwords are printed in the server log")
     try:
         tok = call(a.url, "/api/auth/login", "POST", {"email": a.email, "password": a.password})["token"]
     except Exception as exc:

@@ -116,8 +116,8 @@ const LOGIN_HTML=`<div class="box login-modal" role="dialog" aria-labelledby="lo
   <div id="lerr" class="login-err" role="alert"></div>
   
   <div class="login-meta">
-    <div class="meta-label">Demo accounts</div>
-    <div class="meta-val"><code>admin@aegis.local</code> · <code>analyst@aegis.local</code> (pw: role+123)</div>
+    <div class="meta-label">First boot</div>
+    <div class="meta-val">Accounts: <code>admin@aegis.local</code> · <code>analyst@aegis.local</code> · <code>viewer@aegis.local</code>. The generated password is printed once in the server log; set <code>ADMIN_PASSWORD</code>/<code>ANALYST_PASSWORD</code>/<code>VIEWER_PASSWORD</code> to choose your own.</div>
     <div style="margin-top:8px"><a href="/intro" class="link-subtle">← Back to public introduction</a></div>
   </div>
 </div>`;

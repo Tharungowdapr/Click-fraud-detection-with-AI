@@ -1,3 +1,4 @@
+import os
 import time
 
 import numpy as np
@@ -104,7 +105,8 @@ def client(settings, bundle):
 
 
 def login(c, who):
-    r = c.post("/api/auth/login", json={"email": f"{who}@aegis.local", "password": f"{who}123"})
+    r = c.post("/api/auth/login", json={"email": f"{who}@aegis.local",
+                                        "password": os.environ[f"{who.upper()}_PASSWORD"]})
     assert r.status_code == 200
     return {"Authorization": "Bearer " + r.json()["token"]}
 

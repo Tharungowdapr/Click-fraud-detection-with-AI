@@ -13,6 +13,15 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 warnings.filterwarnings("ignore")
 
+# Deterministic, non-default credentials for the whole test session. Tests never rely on the
+# application's demo defaults: production has none, and first boot generates random passwords.
+TEST_PASSWORDS = {
+    "ADMIN_PASSWORD": "test-admin-pw-4f8c2a91d7b3",
+    "ANALYST_PASSWORD": "test-analyst-pw-9e1b6c40a8f2",
+    "VIEWER_PASSWORD": "test-viewer-pw-2d7a5e93c1b8",
+}
+os.environ.update(TEST_PASSWORDS)
+
 from aegis.config import load_settings  # noqa: E402
 from aegis.data.dataset import standard_splits  # noqa: E402
 from aegis.detection.models import train_bundle  # noqa: E402

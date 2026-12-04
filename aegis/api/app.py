@@ -6,9 +6,11 @@ simulated clicks are built server-side from the user pool and ground-truth label
 """
 
 import asyncio
+import logging
 import os
 import random
 import re
+import secrets
 import time
 from contextlib import asynccontextmanager
 from typing import Annotated, Any, Optional
@@ -39,6 +41,7 @@ from aegis.training import ensure_models, train_and_register
 
 WEB = ROOT / "web"
 PROVIDERS = {"disabled", "grok", "openai", "claude", "ollama"}
+logger = logging.getLogger("aegis")
 
 
 # ------------------------------------------------------------------ request models
@@ -229,14 +232,23 @@ def create_app(settings: Settings | None = None, bundle: Any = "auto", pool_seed
     hub = Hub()
     sim = SimulationManager(pipe.submit, pool, store, seed=s.get("app.seed", 42))
     iters = s.get("security.pbkdf2_iterations", 120_000)
-    for email, role, env, default in (("admin@aegis.local", "admin", "ADMIN_PASSWORD", "admin123"),
-                                      ("analyst@aegis.local", "analyst", "ANALYST_PASSWORD", "analyst123"),
-                                      ("viewer@aegis.local", "viewer", "VIEWER_PASSWORD", "viewer123")):
+    for email, role, env in (("admin@aegis.local", "admin", "ADMIN_PASSWORD"),
+                             ("analyst@aegis.local", "analyst", "ANALYST_PASSWORD"),
+                             ("viewer@aegis.local", "viewer", "VIEWER_PASSWORD")):
         pwd = os.environ.get(env)
         if is_prod and not pwd:
             raise RuntimeError(f"Required secret {env} must be set in production (no default demo password)")
-        if not store.get_user(email):
-            store.add_user(email, role, hash_password(pwd or default, iters))
+        if store.get_user(email):
+            continue
+        generated = False
+        if not pwd:
+            # First boot in development: generate a random password, show it once, store only its hash.
+            pwd = secrets.token_urlsafe(18)
+            generated = True
+        store.add_user(email, role, hash_password(pwd, iters))
+        if generated:
+            logger.warning("Generated first-boot password for %s: %s (shown once; set %s to choose your own)",
+                           email, pwd, env)
 
     def _load_ai() -> None:
         row = store._one("SELECT * FROM api_settings ORDER BY updated DESC LIMIT 1")

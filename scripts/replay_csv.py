@@ -4,6 +4,7 @@ shifted to 'now' keeping relative spacing; --speed N compresses time.  python sc
 import argparse
 import csv
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -12,9 +13,11 @@ ap = argparse.ArgumentParser()
 ap.add_argument("csv")
 ap.add_argument("--url", default="http://localhost:8000")
 ap.add_argument("--speed", type=float, default=1.0)  # wall-clock speed-up only; event timestamps keep their original spacing
-ap.add_argument("--email", default="analyst@aegis.local")
-ap.add_argument("--password", default="analyst123")
+ap.add_argument("--email", default=os.environ.get("ANALYST_EMAIL", "analyst@aegis.local"))
+ap.add_argument("--password", default=os.environ.get("ANALYST_PASSWORD"))
 a = ap.parse_args()
+if not a.password:
+    sys.exit("set ANALYST_PASSWORD (or pass --password); first-boot passwords are printed in the server log")
 
 
 def call(path, body=None, tok=None):

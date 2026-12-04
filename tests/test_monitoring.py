@@ -68,7 +68,7 @@ scrape_configs:
                                          headers={"Content-Type": "application/json", **({"Authorization": "Bearer " + tok} if tok else {})})
             return json.loads(urllib.request.urlopen(req, timeout=30).read())
 
-        tok = call("/api/auth/login", {"email": "analyst@aegis.local", "password": "analyst123"})["token"]
+        tok = call("/api/auth/login", {"email": "analyst@aegis.local", "password": os.environ["ANALYST_PASSWORD"]})["token"]
         call("/api/simulation/burst", {"duration": 10, "intensity": 3}, tok)
         call("/api/simulation/normal", {"duration": 10, "click_rate": 20}, tok)
         time.sleep(14)  # let Prometheus scrape several times while traffic flows

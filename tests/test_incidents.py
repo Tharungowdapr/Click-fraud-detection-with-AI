@@ -2,6 +2,7 @@
 window) merge into one incident; idle incidents close; analysts can block every entity at once."""
 from __future__ import annotations
 
+import os
 import time
 
 import pytest
@@ -119,7 +120,8 @@ def client(settings, bundle):
 
 
 def _auth(client, who="analyst"):
-    r = client.post("/api/auth/login", json={"email": f"{who}@aegis.local", "password": f"{who}123"})
+    r = client.post("/api/auth/login", json={"email": f"{who}@aegis.local",
+                                             "password": os.environ[f"{who.upper()}_PASSWORD"]})
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
 

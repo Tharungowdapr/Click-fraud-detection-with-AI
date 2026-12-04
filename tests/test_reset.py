@@ -1,6 +1,7 @@
 """Step 2: clearing data. Scope catalogue, roles, idempotency, presets and preserved tables."""
 from __future__ import annotations
 
+import os
 import time
 
 import pytest
@@ -227,7 +228,8 @@ def client(settings, bundle):
 
 
 def login(c, who):
-    r = c.post("/api/auth/login", json={"email": f"{who}@aegis.local", "password": f"{who}123"})
+    r = c.post("/api/auth/login", json={"email": f"{who}@aegis.local",
+                                        "password": os.environ[f"{who.upper()}_PASSWORD"]})
     assert r.status_code == 200
     return {"Authorization": "Bearer " + r.json()["token"]}
 

@@ -1,4 +1,5 @@
 """Runs the persistence layer and the full pipeline/API against a REAL PostgreSQL (embedded via pgserver). Skipped if unavailable."""
+import os
 import time
 
 import pytest
@@ -96,7 +97,7 @@ def test_api_runs_on_postgres_and_falls_back_when_down(pg_uri, settings, bundle,
     monkeypatch.setenv("DATABASE_URL", pg_uri)
     with TestClient(create_app(settings, bundle=bundle)) as c:
         assert c.app.state.store.dialect == "postgres"
-        tok = c.post("/api/auth/login", json={"email": "analyst@aegis.local", "password": "analyst123"}).json()["token"]
+        tok = c.post("/api/auth/login", json={"email": "analyst@aegis.local", "password": os.environ["ANALYST_PASSWORD"]}).json()["token"]
         h = {"Authorization": "Bearer " + tok}
         r = c.post("/api/clicks", json={"user_id": "U003", "ad_id": "AD101", "count": 80, "profile": "rapid"}, headers=h).json()
         assert r["blocked"] and c.get("/api/analytics", headers=h).json()["totals"]["n"] >= 80

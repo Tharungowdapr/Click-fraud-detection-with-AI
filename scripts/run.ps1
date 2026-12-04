@@ -5,5 +5,8 @@
 $env:PYTHONPATH = (Get-Location).Path
 $port = if ($env:PORT) { $env:PORT } else { 8000 }
 Write-Host "AegisClick -> http://localhost:${port}   simulator: /sim   api docs: /docs"
-Write-Host "demo logins: admin@aegis.local/admin123  analyst@aegis.local/analyst123  viewer@aegis.local/viewer123"
+if (-not $env:ADMIN_PASSWORD) {
+  Write-Host "No ADMIN_PASSWORD set: a random one will be generated on first boot and printed once below."
+}
+Write-Host "Accounts: admin@aegis.local, analyst@aegis.local, viewer@aegis.local"
 .\.venv\Scripts\python scripts\run_dualstack.py

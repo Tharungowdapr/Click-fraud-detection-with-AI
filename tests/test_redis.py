@@ -1,4 +1,5 @@
 """Shared-state layer against a REAL Redis server (embedded via redislite). Skipped if unavailable."""
+import os
 import time
 
 import pytest
@@ -84,7 +85,7 @@ def test_api_with_redis(rurl, settings, bundle, monkeypatch):
     with TestClient(create_app(settings, bundle=bundle)) as c:
         assert isinstance(c.app.state.pipeline.state, RedisState)
         assert c.get("/status").json()["components"]["state"]["detail"] == "redis"
-        tok = c.post("/api/auth/login", json={"email": "analyst@aegis.local", "password": "analyst123"}).json()["token"]
+        tok = c.post("/api/auth/login", json={"email": "analyst@aegis.local", "password": os.environ["ANALYST_PASSWORD"]}).json()["token"]
         h = {"Authorization": "Bearer " + tok}
         assert c.post("/api/clicks", json={"user_id": "U004", "ad_id": "AD101", "count": 80, "profile": "rapid"}, headers=h).json()["blocked"]
         assert "U004" in c.app.state.pipeline.state.blocked("user")
