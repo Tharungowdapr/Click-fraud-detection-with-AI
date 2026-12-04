@@ -36,6 +36,52 @@ FEATURE_LABELS = {
     "account_age_days": "Account age (days)",
 }
 
+# Plain-English catalogue for the in-product guide. Keep this in sync with FEATURES.
+FEATURE_GROUPS = {
+    "Velocity": ["clicks_10s", "clicks_1m", "clicks_5m", "clicks_1h"],
+    "Timing": ["avg_interval", "min_interval", "interval_std", "interval_cv", "timing_entropy", "burst_score"],
+    "Content & campaign": ["unique_ads_1h", "repeat_ad_ratio", "campaign_click_share_5m"],
+    "Device & network": ["device_clicks_1m", "unique_users_per_device", "unique_ips_per_device",
+                         "ip_clicks_1m", "unique_devices_per_ip", "unique_users_per_ip"],
+    "Geography": ["geo_user_countries", "geo_ip_countries"],
+    "Account": ["ua_bot_flag", "account_age_days"],
+}
+
+FEATURE_DESCRIPTIONS = {
+    "clicks_10s": "Clicks by this identity in the last 10 seconds. The clearest burst signal.",
+    "clicks_1m": "Clicks in the last minute. Used by the rate thresholds and velocity checks.",
+    "clicks_5m": "Clicks in the last five minutes. Separates a short spike from sustained activity.",
+    "clicks_1h": "Clicks in the last hour. Catches low-and-slow abuse that hides under per-minute limits.",
+    "avg_interval": "Average seconds between recent clicks. Humans are irregular; scripts are often too regular.",
+    "min_interval": "Shortest gap between recent clicks. Near-zero gaps indicate automation or replay.",
+    "interval_std": "Standard deviation of click intervals. Low variation suggests a machine clock.",
+    "interval_cv": "Interval variability relative to the average (std / avg). A very low value means metronomic timing.",
+    "timing_entropy": "How spread out the click intervals are. Low entropy means predictable, scripted timing.",
+    "burst_score": "Short-window clicks normalised by five-minute activity. Highlights sudden spikes.",
+    "unique_ads_1h": "Distinct ads clicked in the last hour. Many ads in a short time can indicate farming.",
+    "repeat_ad_ratio": "Share of recent clicks that hit the same ad. High repetition suggests forced or bot clicks.",
+    "campaign_click_share_5m": "This campaign's share of all recent clicks. Detects campaign targeting or hopping.",
+    "device_clicks_1m": "Clicks from this device in the last minute, across all users.",
+    "unique_users_per_device": "How many different users share this device. High fan-out suggests a device farm.",
+    "unique_ips_per_device": "How many IPs this device has used. High values suggest rotation.",
+    "ip_clicks_1m": "Clicks from this IP in the last minute, across all users.",
+    "unique_devices_per_ip": "How many devices sit behind this IP. High fan-in suggests a proxy or farm.",
+    "unique_users_per_ip": "How many users sit behind this IP. High values suggest shared infrastructure.",
+    "geo_user_countries": "Countries this user has clicked from in the last hour. Impossible travel is suspicious.",
+    "geo_ip_countries": "Countries seen for this IP in the last hour. Proxies and VPN exits often show many.",
+    "ua_bot_flag": "1 when the user-agent matches a known automation token (curl, headless, bot, etc.).",
+    "account_age_days": "Age of the account in days. New accounts carry more risk.",
+}
+
+
+def feature_catalog() -> list[dict]:
+    """Stable, UI-friendly metadata for every model feature (A-Z by label)."""
+    group_of = {f: g for g, fs in FEATURE_GROUPS.items() for f in fs}
+    rows = [{"name": f, "label": FEATURE_LABELS.get(f, f),
+             "description": FEATURE_DESCRIPTIONS.get(f, ""), "group": group_of.get(f, "Other")}
+            for f in FEATURES]
+    return sorted(rows, key=lambda r: r["label"].lower())
+
 _BINS = [0.1, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600, 1800, 3600]
 _DEFAULT_BOT_TOKENS = ["curl", "python-requests", "headless", "bot", "spider", "scrapy", "selenium", "wget"]
 

@@ -6,6 +6,7 @@ simulated clicks are built server-side from the user pool and ground-truth label
 """
 
 import asyncio
+import json
 import logging
 import os
 import random
@@ -37,6 +38,7 @@ from aegis.simulator.traffic import ADS, AD_CAMPAIGN, BOT_UA, UserPool, _event
 from aegis.store.db import Store
 from aegis.store.state import StateRateLimiter, make_state
 from aegis.streaming.bus import make_bus
+from aegis.streaming.features import feature_catalog
 from aegis.training import ensure_models, train_and_register
 
 WEB = ROOT / "web"
@@ -990,6 +992,44 @@ def create_app(settings: Settings | None = None, bundle: Any = "auto", pool_seed
         store.set_recommendation_status(rec_id, "approved" if decision == "approve" else "rejected")
         store.audit(user["sub"], f"recommendation_{decision}", str(rec_id))
         return {"ok": True}
+
+    # ------------------------------------------------------------------ explainability
+    @app.get("/api/features")
+    async def features(user: Viewer):
+        """Plain-English catalogue of every feature used by the model (for the in-product guide)."""
+        return {"features": feature_catalog()}
+
+    @app.get("/api/evaluation/summary")
+    async def evaluation_summary(user: Viewer):
+        """Measured evaluation numbers from reports/, never hand-typed into the UI."""
+        reports = s.resolve_path("app.reports_dir")
+
+        def _load(name: str):
+            try:
+                return json.loads((reports / name).read_text())
+            except Exception:  # noqa: BLE001 - missing/corrupt report is a valid state
+                return None
+
+        metrics, benchmark, baseline = _load("metrics.json"), _load("benchmark.json"), _load("baseline/metrics.json")
+        out: dict[str, Any] = {"available": bool(metrics), "metrics": None, "benchmark": benchmark,
+                               "baseline_available": bool(baseline)}
+        if metrics:
+            ens = metrics.get("model_level", {}).get("ensemble(mlp+hgb)", {})
+            sys = metrics.get("system", {}) or {}
+            overall = sys.get("overall", {}) or {}
+            out["metrics"] = {
+                "generated": metrics.get("generated"),
+                "model_version": metrics.get("model_version"),
+                "test_rows": metrics.get("test_rows"),
+                "test_fraud_rate": metrics.get("test_fraud_rate"),
+                "ensemble": {k: ens.get(k) for k in ("precision", "recall", "f1", "roc_auc", "pr_auc", "fpr", "fnr")},
+                "system": {k: overall.get(k) for k in ("flag_precision", "flag_recall", "flag_f1", "flag_fpr")},
+                "latency_ms": sys.get("latency_ms"),
+                "throughput_events_per_s": sys.get("throughput_events_per_s"),
+                "per_attack": sys.get("per_attack"),
+                "unseen": metrics.get("unseen"),
+            }
+        return out
 
     # ------------------------------------------------------------------ models
     @app.get("/api/models")
