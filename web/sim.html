@@ -62,6 +62,13 @@ nav { display: none; }
   padding: 8px 12px;
   font-weight: 500;
 }
+.preset-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.preset { padding: 8px 6px; font-size: 11.5px; text-align: center; }
+.preset:hover { border-color: var(--brand-blue); }
+.advanced { margin-top: 10px; padding: 8px 0 0; border-top: 1px solid var(--border-subtle); }
+.advanced summary { cursor: pointer; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
+.advanced summary:hover { color: var(--text-primary); }
+@media (max-width: 640px) { .preset-row { grid-template-columns: 1fr; } }
 </style></head>
 <body><div id="app">
 <header>
@@ -74,6 +81,8 @@ nav { display: none; }
   </div>
   <div class="sys" id="sys"></div>
   <div class="row-f">
+    <a href="/#/start" class="link-subtle" style="font-size:12px;margin-right:8px">Start here</a>
+    <a href="/#/learn" class="link-subtle" style="font-size:12px;margin-right:8px">How it works</a>
     <a href="/" target="_blank" class="link-subtle" style="font-size:12px;margin-right:8px">Open Analyst Console ↗</a>
     <span class="muted m" id="who"></span>
   </div>
@@ -112,6 +121,13 @@ nav { display: none; }
       <div class="panel">
         <h3>Scenario Builder</h3>
         <div class="body">
+          <div class="preset-row">
+            <button class="preset" data-preset="normal">Normal traffic</button>
+            <button class="preset" data-preset="bot">Bot attack</button>
+            <button class="preset" data-preset="click_farm">Click farm</button>
+          </div>
+          <div class="hint" style="margin-bottom:10px">One click launches a 30-second demo at intensity 3. Use Advanced options for full control.</div>
+
           <label class="f" for="kind">Attack Profile</label>
           <select id="kind" style="width:100%">
             <option value="normal">Normal human traffic</option>
@@ -125,28 +141,30 @@ nav { display: none; }
             <option value="campaign_hopping">Cross-campaign hopping</option>
             <option value="mimicry">Human-like mimicry anomaly</option>
           </select>
-          
+
           <label class="f" for="int">Intensity Level <span id="iv" class="m">1.0</span></label>
           <input type="range" id="int" min="0.5" max="10" step="0.5" value="1" style="width:100%">
-          
+
           <label class="f" for="dur">Duration (Seconds)</label>
           <input id="dur" type="number" min="5" max="600" value="60" style="width:100%">
-          
-          <label class="f" for="nu">Actors / Users (Optional)</label>
-          <input id="nu" type="number" min="1" max="500" placeholder="Default pool size" style="width:100%">
-          
-          <label class="f" for="cr">Clicks Per Second (Optional)</label>
-          <input id="cr" type="number" min="0.1" max="2000" step="0.1" placeholder="Profile default" style="width:100%">
-          
-          <label class="f" for="tc">Target Campaign (Optional)</label>
-          <select id="tc" style="width:100%"><option value="">Any campaign</option></select>
-          
-          <label class="f" for="tu">Target User IDs (Optional, comma-separated)</label>
-          <input id="tu" type="text" placeholder="e.g. U001, U002" style="width:100%">
-          
-          <label class="f" for="atk">Attack Scenario Label</label>
-          <input id="atk" type="text" placeholder="e.g. bot_burst_test" style="width:100%">
-          
+
+          <details class="advanced"><summary>Advanced options</summary>
+            <label class="f" for="nu">Actors / Users (Optional)</label>
+            <input id="nu" type="number" min="1" max="500" placeholder="Default pool size" style="width:100%">
+
+            <label class="f" for="cr">Clicks Per Second (Optional)</label>
+            <input id="cr" type="number" min="0.1" max="2000" step="0.1" placeholder="Profile default" style="width:100%">
+
+            <label class="f" for="tc">Target Campaign (Optional)</label>
+            <select id="tc" style="width:100%"><option value="">Any campaign</option></select>
+
+            <label class="f" for="tu">Target User IDs (Optional, comma-separated)</label>
+            <input id="tu" type="text" placeholder="e.g. U001, U002" style="width:100%">
+
+            <label class="f" for="atk">Attack Scenario Label</label>
+            <input id="atk" type="text" placeholder="e.g. bot_burst_test" style="width:100%">
+          </details>
+
           <div class="row-f" style="margin-top:12px">
             <button class="p" id="start">Launch Scenario</button>
             <button class="d" id="stop">Halt All</button>
@@ -249,6 +267,15 @@ $('#c2').onclick=()=>click('rapid',50);
 $('#c3').onclick=()=>click('bot',30);
 
 $('#int').oninput=e=>$('#iv').textContent=(+e.target.value).toFixed(1);
+
+$$('.preset').forEach(b=>b.onclick=()=>{
+  $('#kind').value=b.dataset.preset;
+  $('#dur').value=30;
+  $('#int').value=3;
+  $('#iv').textContent='3.0';
+  $('#nu').value='';$('#cr').value='';$('#tc').value='';$('#tu').value='';$('#atk').value='';
+  $('#start').click();
+});
 
 $('#start').onclick=async()=>{
   const b={intensity:+$('#int').value,duration:+$('#dur').value};

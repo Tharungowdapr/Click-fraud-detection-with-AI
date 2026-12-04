@@ -12,9 +12,11 @@
   </div>
   <div class="sys" id="sys" aria-live="polite"></div>
   <div class="row-f">
-    <a href="/intro" style="font-size:12px;color:var(--text-muted);margin-right:6px" title="About AegisClick">Overview</a>
-    <a href="/sim" target="_blank" style="font-size:12px;color:var(--text-muted);margin-right:8px" title="Open Simulator">Simulator ↗</a>
+    <a href="#/start" onclick="go('start');return false" style="font-size:12px;color:var(--text-muted)" title="Guided start">Start</a>
+    <a href="#/learn" onclick="go('learn');return false" style="font-size:12px;color:var(--text-muted)" title="How AegisClick works">Guide</a>
+    <a href="/sim" target="_blank" style="font-size:12px;color:var(--text-muted)" title="Open Simulator">Simulator ↗</a>
     <button onclick="openPalette()" aria-label="Command palette (Cmd+K)">⌘K Search</button>
+    <button class="ghost" onclick="openHelp(S.view)" aria-label="Help for this page" title="Help for this page">?</button>
     <span id="alertBadge" class="tag HIGH" style="cursor:pointer" onclick="go('alerts')">ALERTS 0</span>
     <span class="muted m" id="who"></span>
     <button onclick="logout()">Sign out</button>
@@ -35,7 +37,31 @@
 // Shared LOGIN_HTML, showLogin, doLogin, and ensureAuth come from /static/common.js.
 
 const PAGES=[
-["cmd","Command Center","1",["overview","Live traffic, triage queue, and system health"],
+["start","Start Here","",["home","Choose a path: learn the flow, inspect the model, or open the console"],
+ {"what":"A guided entry point for first-time users and anyone who wants the short version before touching the console.",
+  "how":["Pick How It Works for the end-to-end data flow and feature dictionary.","Pick Model Details for measured accuracy, calibration, and limits.","Pick Console & Simulator to run traffic and triage real decisions."],
+  "controls":"Each card is a link. The header keeps Start and Guide one click away.",
+  "calm":"You know which path you want and can explain the product in one sentence.",
+  "worry":"You are still unsure where to begin: read How It Works first.",
+  "tips":["Press Cmd+K to jump to any page.","The ? button explains the page you are on."],
+  "related":["learn","model","cmd"]}],
+["learn","How It Works","",["home","End-to-end data flow, features A–Z, and decision logic"],
+ {"what":"The complete click-to-decision story: ingestion, feature windows, detection layers, fusion, actions, and the analyst loop.",
+  "how":["Read the six stages top to bottom.","Search the feature dictionary by name, group, or plain-English meaning.","Check the decision policy to see which score produces which action."],
+  "controls":"The feature search filters the A–Z catalogue. Thresholds are read from the live system settings.",
+  "calm":"You can explain why an event was allowed, flagged, or blocked without reading the code.",
+  "worry":"A term is still unclear: use the glossary at the bottom or open Model Details.",
+  "tips":["The dictionary is generated from the same FEATURES list the model uses.","Every number on Model Details comes from reports/, not from hand-typed copy."],
+  "related":["model","cmd","pipeline"]}],
+["model","Model Details","",["ml","What the model is, measured accuracy, calibration, and limits"],
+ {"what":"A single, honest view of the detection model: layers, held-out metrics, registry versions, calibration, thresholds, and caveats.",
+  "how":["Read the headline metrics first.","Compare registry versions below.","Check calibration and the action thresholds before trusting a score."],
+  "controls":"Metrics come from reports/metrics.json; run make evaluate to refresh them. No number is hand-typed.",
+  "calm":"Held-out simulator metrics are stable and the production version is the best validated one.",
+  "worry":"A version with worse PR-AUC or a higher false-positive rate should not be promoted.",
+  "tips":["PR-AUC is not accuracy: it measures ranking quality on imbalanced data.","Calibration is shown separately from ranking quality."],
+  "related":["learn","models","pipeline"]}],
+["cmd","Live Console","1",["overview","Live traffic, triage queue, and system health"],
  {"what":"Real-time stream of decisions with instant drill-down.",
   "how":["Watch the feed.","Click a row -> event drawer.","Filter by level / campaign / user."],
   "controls":"Pause toggles live updates. Filters persist in the URL.",
@@ -43,7 +69,7 @@ const PAGES=[
   "worry":"Sudden spike in CRITICAL or bus lag > 200 ms.",
   "tips":["Shift-click to open multiple drawers.","Drag the drawer edge to resize."],
   "related":["alerts","user","logs"]}],
-["alerts","Alert Center","2",["overview","Every HIGH / CRITICAL decision that crossed the alert threshold"],
+["alerts","Alerts","2",["overview","Every HIGH / CRITICAL decision that crossed the alert threshold"],
  {"what":"Curated list of events that need human attention.",
   "how":["Open an alert -> investigation.","Mark acknowledged / resolved.","Block all entities from an incident."],
   "controls":"Filter by status, level, time. Column sort by clicking headers.",
@@ -67,7 +93,7 @@ const PAGES=[
   "worry":"Incident keeps re-opening; campaign+attack merge fires repeatedly.",
   "tips":["Incident summary lists top reasons and rules.","Block-all records the incident id on every entity."],
   "related":["alerts","user","combined","patterns"]}],
-["analytics","Combined Analysis","5",["analysis","Cross-layer signal merge: worst clusters, totals, trend"],
+["analytics","Analysis Overview","5",["analysis","Cross-layer signal merge: worst clusters, totals, trend"],
  {"what":"One screen that groups every suspicious decision by its strongest shared attribute.",
   "how":["Pick a time window.","Sort clusters by peak risk or volume.","Drill into a cluster -> incident or user."],
   "controls":"Min-risk slider; time window; limit selector.",
@@ -75,7 +101,7 @@ const PAGES=[
   "worry":"A single cluster dominates volume or risk; trend climbing.",
   "tips":["Clusters use campaign -> advert -> device -> fallback.","Export clusters as CSV."],
   "related":["incidents","target","search"]}],
-["target","Targeted Analysis","6",["analysis","Who is being targeted, which campaigns, and the cost"],
+["target","Victim Analysis","6",["analysis","Who is being targeted, which campaigns, and the cost"],
  {"what":"Victim-centric view: high-risk users, the campaigns hitting them, and clean traffic for contrast.",
   "how":["Adjust the look-back window.","Click a victim -> investigation.","Compare wasted vs clean spend."],
   "controls":"Since-minutes; limit. Campaign filter via URL.",
@@ -83,7 +109,7 @@ const PAGES=[
   "worry":"Many victims; wasted clicks rising; clean campaigns contaminated.",
   "tips":["Wasted spend is a proxy for budget loss.","Save the view as a recurring report."],
   "related":["combined","campaigns","search"]}],
-["campaigns","Campaign Analytics","7",["analysis","Campaign-level performance and risk breakdown"],
+["campaigns","Campaigns","7",["analysis","Campaign-level performance and risk breakdown"],
  {"what":"Aggregate stats per campaign: clicks, users, risk, criticals.",
   "how":["Sort by criticals to find the riskiest campaigns.","Drill into a campaign -> targeted analysis."],
   "controls":"Time window; sort columns.",
@@ -91,7 +117,7 @@ const PAGES=[
   "worry":"A campaign has > 5% critical rate or sudden volume jump.",
   "tips":["Cross-reference with the advertiser's own dashboards.","Use the campaign id in targeted analysis."],
   "related":["target","combined","search"]}],
-["logs","Event Logs","8",["analysis","Searchable, filterable log of every decision"],
+["logs","Event Log","8",["analysis","Searchable, filterable log of every decision"],
  {"what":"Raw decision feed with full filters: level, user, campaign, source, run id, free text.",
   "how":["Apply filters.","Click a row -> event drawer.","Export visible rows as CSV."],
   "controls":"All filters persist in the URL. Pagination via limit / before cursor.",
@@ -99,7 +125,7 @@ const PAGES=[
   "worry":"Sudden new source / run id; level distribution shifts.",
   "tips":["Combine level=CRITICAL with campaign to isolate a burst.","Save the filter URL for recurring checks."],
   "related":["cmd","analytics","saved"]}],
-["patterns","Pattern Library","9",["analysis","Analyst-authored signatures that label (never block) recurring schemes"],
+["patterns","Patterns","9",["analysis","Analyst-authored signatures that label (never block) recurring schemes"],
  {"what":"Saved patterns classify HIGH/CRITICAL decisions. Two+ conditions required; max 200 patterns.",
   "how":["Create a pattern from the built-in conditions or custom numeric rules.","Preview against history before saving.","Hits are counted per pattern."],
   "controls":"Name / description / action (label / alert). Condition builder with field / op / value.",
@@ -107,7 +133,7 @@ const PAGES=[
   "worry":"A pattern suddenly spikes; a built-in condition you disabled is now firing.",
   "tips":["Preview shows up to 10 matching events.","Hits are recorded per event for trend charts."],
   "related":["incidents","analytics","target"]}],
-["saved","Saved Attack Scenarios","10",["analysis","Named, replayable scenarios for testing and regression"],
+["saved","Saved Scenarios","10",["analysis","Named, replayable scenarios for testing and regression"],
  {"what":"Give any simulation a name, notes, tags. Replay at any speed, duplicate, compare, export / import JSON.",
   "how":["Run a simulation -> Save -> name it.","Replay from the list (1x .. 50x).","Compare two runs side by side."],
   "controls":"Name (required), notes, tags. Confirm on delete.",
@@ -131,7 +157,7 @@ const PAGES=[
   "worry":"PSI > 0.2 or retrain fails validation.",
   "tips":["Retrain uses the same split config; version bump is automatic.","Rollback is instant and audited."],
   "related":["pipeline","settings"]}],
-["pipeline","Pipeline","13",["ml","Layer status, weights, latency, quality gates"],
+["pipeline","Pipeline Health","13",["ml","Layer status, weights, latency, quality gates"],
  {"what":"Live component health: rules, ML, anomaly, graph, online; weights and latency per layer.",
   "how":["Watch component states.","Renormalised weights shown when a layer fails.","Quality gate pass / fail."],
   "controls":"Refresh interval top-right.",
@@ -173,14 +199,15 @@ const PAGES=[
   "related":["settings","blocklist","saved"]}]
 ]
 
-const VIEW_ROUTE={cmd:'#/command',alerts:'#/alerts',user:'#/investigation/user',incidents:'#/incidents',incident:'#/incident',analytics:'#/analysis/combined',target:'#/analysis/target',campaigns:'#/campaigns',logs:'#/logs/events',patterns:'#/analysis/patterns',saved:'#/attack/saved',search:'#/search',models:'#/models',pipeline:'#/pipeline',blocklist:'#/blocklist',rules:'#/rules',settings:'#/settings',datarst:'#/settings/data'};
+const VIEW_ROUTE={start:'#/start',learn:'#/learn',model:'#/model',cmd:'#/command',alerts:'#/alerts',user:'#/investigation/user',incidents:'#/incidents',incident:'#/incident',analytics:'#/analysis/combined',target:'#/analysis/target',campaigns:'#/campaigns',logs:'#/logs/events',patterns:'#/analysis/patterns',saved:'#/attack/saved',search:'#/search',models:'#/models',pipeline:'#/pipeline',blocklist:'#/blocklist',rules:'#/rules',settings:'#/settings',datarst:'#/settings/data'};
 
 // Build VIEWS (for nav rendering) and ROUTES from PAGES
 const VIEWS=PAGES.map(p=>[p[0],p[1],p[2]])
-function navItem(v){return '<a data-v="'+v[0]+'" href="'+VIEW_ROUTE[v[0]]+'" tabindex="0" onclick="go(\''+v[0]+'\');return false" onkeydown="if(event.key===\'Enter\'){go(\''+v[0]+'\');return false}">'+v[1]+'<kbd>'+v[2]+'</kbd></a>'};const groupOrder=[["home",["cmd"]],["triage",["alerts","incidents","user"]],["analysis",["analytics","target","campaigns","logs","search"]],["detection",["patterns","rules"]],["operations",["saved","blocklist"]],["system",["models","pipeline","settings","datarst"]]]
+function navItem(v){const k=v[2]?'<kbd>'+v[2]+'</kbd>':'';return '<a data-v="'+v[0]+'" href="'+VIEW_ROUTE[v[0]]+'" title="'+esc(v[3]?v[3][1]:'')+'" tabindex="0" onclick="go(\''+v[0]+'\');return false" onkeydown="if(event.key===\'Enter\'){go(\''+v[0]+'\');return false}">'+v[1]+k+'</a>'};
+const groupOrder=[["start",["start","learn","model"]],["operate",["cmd","alerts","incidents","user"]],["analyse",["analytics"]],["detect",["rules"]],["control",["blocklist","settings","datarst"]]]
 $('#nav').innerHTML=groupOrder.map(([title,keys])=>'<h6>'+title.toUpperCase()+'</h6>'+keys.map(k=>navItem(VIEWS.find(v=>v[0]===k))).join('')).join('')+'<a href="/sim" target="_blank">Simulator<kbd>S</kbd></a>'
 
-const ROUTES={'#/command':['cmd'],'#/alerts':['alerts'],'#/investigation/user':['user','user'],'#/investigation/alert':['user','alert'],'#/incidents':['incidents'],'#/incident':['incident','incident'],'#/analysis/combined':['analytics'],'#/analysis/target':['target','target'],'#/analysis/target/campaign':['target','campaign'],'#/campaigns':['campaigns'],'#/logs/events':['logs'],'#/analysis/patterns':['patterns'],'#/attack/saved':['saved'],'#/search':['search'],'#/models':['models'],'#/pipeline':['pipeline'],'#/blocklist':['blocklist'],'#/rules':['rules'],'#/settings':['settings'],'#/settings/data':['datarst']};
+const ROUTES={'#/start':['start'],'#/learn':['learn'],'#/model':['model'],'#/command':['cmd'],'#/alerts':['alerts'],'#/investigation/user':['user','user'],'#/investigation/alert':['user','alert'],'#/incidents':['incidents'],'#/incident':['incident','incident'],'#/analysis/combined':['analytics'],'#/analysis/target':['target','target'],'#/analysis/target/campaign':['target','campaign'],'#/campaigns':['campaigns'],'#/logs/events':['logs'],'#/analysis/patterns':['patterns'],'#/attack/saved':['saved'],'#/search':['search'],'#/models':['models'],'#/pipeline':['pipeline'],'#/blocklist':['blocklist'],'#/rules':['rules'],'#/settings':['settings'],'#/settings/data':['datarst']};
 
 // ---------- Routing ----------
 // Shared helpers ($, $$, esc, fmt, pct, hms, tag, api, toast, Auth, LOGIN_HTML,
@@ -191,6 +218,8 @@ const factorBars=arr=>(arr||[]).map(f=>{const v=f.contribution==null?0:f.contrib
   '</span><span class="m">'+(v>0?'+':'')+v.toFixed(3)+'</span></div><div class="bar '+(v>=0?'pos':'neg')+
   '"><i style="width:'+w+'%"></i></div></div>'}).join('')||'<div class="hint">No attribution available.</div>';
 const debounce=(fn,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
+const analysisTabs=active=>`<div class="subnav" role="tablist" aria-label="Analysis views">${[['analytics','Overview'],['target','Victims'],['campaigns','Campaigns'],['logs','Event log'],['patterns','Patterns'],['saved','Saved'],['search','Search']].map(([k,t])=>`<button role="tab" aria-selected="${k===active}" class="${k===active?'on':''}" onclick="go('${k}')">${t}</button>`).join('')}</div>`;
+const modelTabs=active=>`<div class="subnav" role="tablist" aria-label="Model views">${[['model','Model details'],['models','Model monitor'],['pipeline','Pipeline health']].map(([k,t])=>`<button role="tab" aria-selected="${k===active}" class="${k===active?'on':''}" onclick="go('${k}')">${t}</button>`).join('')}</div>`;
 let _confirmYes=null;
 function confirmBox(msg,onYes,opts){_confirmYes=onYes;opts=opts||{};
   $('#confirm').innerHTML=`<div class="box" role="dialog" aria-labelledby="cf-title">
@@ -215,7 +244,7 @@ function confirmYes(){const t=$('#cf-typed');const need=t&&t.placeholder.replace
   const fn=_confirmYes;closeConfirm();fn&&fn()}
 function closeConfirm(){$('#confirm').classList.remove('on');$('#confirm').innerHTML='';_confirmYes=null}
 
-function go(v,arg,opts){const base=VIEW_ROUTE[v]||'#/command';let h=base;
+function go(v,arg,opts){const base=VIEW_ROUTE[v]||'#/start';let h=base;
  if(v==='user'&&arg)h=arg.startsWith('alert:')?'#/investigation/alert/'+encodeURIComponent(arg.slice(6)):base+'/'+encodeURIComponent(arg);
  if(v==='campaigns'&&arg)h='#/analysis/target/campaign/'+encodeURIComponent(arg);
  if(v==='analytics'&&arg==='combined')h='#/analysis/combined';
@@ -226,8 +255,8 @@ function go(v,arg,opts){const base=VIEW_ROUTE[v]||'#/command';let h=base;
  if(location.hash===h){applyRoute()}else location.hash=h;if(opts&&opts.now)applyRoute()}
 function routeHash(){return (location.hash||'').split('?')[0].replace(/\/+$/,'')||''}
 function routeArgs(){const q=(location.hash||'').split('?')[1]||'';return Object.fromEntries(new URLSearchParams(q))}
-function onRoute(){const h=routeHash();if(h==='#/start'){location.hash='#/command';return}const key=Object.keys(ROUTES).filter(k=>h===k||h.startsWith(k+'/')).sort((a,b)=>b.length-a.length)[0];
-  const r=ROUTES[key]||['cmd'];S.view=r[0];const seg=key?decodeURIComponent(h.slice(key.length+1)):'';
+function onRoute(){const h=routeHash();const key=Object.keys(ROUTES).filter(k=>h===k||h.startsWith(k+'/')).sort((a,b)=>b.length-a.length)[0];
+  const r=ROUTES[key]||['start'];S.view=r[0];const seg=key?decodeURIComponent(h.slice(key.length+1)):'';
   if(r[1]==='user'&&seg)S.userId=seg.startsWith('user/')?seg.slice(5):seg;
   $$('#nav a').forEach(a=>{const active=a.dataset.v===S.view||((S.view==='incident')&&a.dataset.v==='incidents')||((S.view==='target')&&a.dataset.v==='analytics');a.classList.toggle('on',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});S.timers.forEach(clearInterval);S.timers=[];closeDrawer();
   if(r[1]==='campaign'||r[1]==='target')S.campaignFilter=seg;else S.campaignFilter='';
@@ -248,9 +277,146 @@ function hideLogin(){$('#login').classList.remove("on")}
 function logout(){Auth.token="";Auth.email="";Auth.role="viewer";localStorage.removeItem("aegis_token");S.ws&&S.ws.close();location.reload()}
 
 // ---------- State ----------
-const S={view:'cmd',events:[],paused:false,filter:'',lvl:'',stats:null,health:null,series:[],lastSec:0,acc:{n:0,sum:0,max:0},fresh:new Set(),ws:null,userId:'',timers:[],pending:[],campaignFilter:'',incidentId:'',patternId:'',savedId:'',routeArgs:{},suppressHash:false};
+const S={view:'start',events:[],paused:false,filter:'',lvl:'',stats:null,health:null,series:[],lastSec:0,acc:{n:0,sum:0,max:0},fresh:new Set(),ws:null,userId:'',timers:[],pending:[],campaignFilter:'',incidentId:'',patternId:'',savedId:'',routeArgs:{},suppressHash:false};
 
-// ---------- Boot ----------
+// ---------- Start Here ----------
+function vStart(m){
+  m.innerHTML=`<section class="start-hero">
+    <div class="start-copy">
+      <span class="eyebrow">AEGISCLICK · GUIDED TOUR</span>
+      <h1>Understand the system before you use it.</h1>
+      <p>Three paths: learn how a click becomes a decision, inspect the model and its measured accuracy, or open the live console and simulator.</p>
+      <div class="row-f" style="margin-top:14px"><button class="p" onclick="go('learn')">Start with the flow</button><button onclick="go('model')">See model evidence</button></div>
+    </div>
+    <div class="start-live" id="startLive"><div class="skeleton">Loading live status…</div></div>
+  </section>
+  <div class="start-paths">
+    <button class="path-card" onclick="go('learn')"><span class="path-kicker">01 · EXPLAIN</span><h2>How It Works</h2><p>Follow one click from ingest to action: data flow, feature dictionary A–Z, decision policy, and a plain-English glossary.</p><span class="path-cta">Explore the flow →</span></button>
+    <button class="path-card" onclick="go('model')"><span class="path-kicker">02 · TRUST</span><h2>Model Details</h2><p>What the model is, held-out precision/recall/PR-AUC, calibration status, registry versions, and honest limits.</p><span class="path-cta">See the evidence →</span></button>
+    <div class="path-card"><span class="path-kicker">03 · TRY</span><h2>Console &amp; Simulator</h2><p>Run synthetic traffic, watch decisions arrive, investigate an identity, and block a confirmed ring.</p><div class="row-f" style="margin-top:auto"><button class="p" onclick="go('cmd')">Open console</button><a class="button-link" href="/sim" target="_blank">Run simulator ↗</a></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="panel"><h3>What you can do next</h3><div class="body quick-links">
+      ${[['cmd','Live Console','Watch decisions and triage the queue'],['alerts','Alerts','Work the HIGH / CRITICAL queue'],['user','Investigations','Deep-dive one identity'],['incidents','Incidents','See correlated clusters'],['analytics','Analysis','Find the worst clusters'],['logs','Event Log','Search every decision']].map(([k,t,d])=>`<button class="quick-link" onclick="go('${k}')"><b>${t}</b><span>${d}</span></button>`).join('')}
+    </div></div>
+    <div class="panel"><h3>Demo workspace</h3><div class="body">
+      <p class="hint" style="margin-top:0">This is a simulator-backed demo. Labels are synthetic ground truth, not production accuracy.</p>
+      <div class="row-f">${Auth.role!=='viewer'?'<button class="p" onclick="seedDemo()">Load demo traffic</button>':'<span class="hint">Viewer role: sign in as analyst or admin to generate traffic.</span>'}<button onclick="go('learn')">Read the caveats</button></div>
+      <div class="hint" style="margin-top:10px">First boot: generated passwords are printed once in the server log. Set <code>ADMIN_PASSWORD</code>, <code>ANALYST_PASSWORD</code>, and <code>VIEWER_PASSWORD</code> to choose your own.</div>
+    </div></div>
+  </div>`;
+  safe($('#startLive'),async()=>{
+    const [s,mon,al]=await Promise.all([api('/api/stats/shared'),api('/api/monitor'),api('/api/alerts?status=open&limit=500')]);
+    const st=(s&&s.stats)||S.stats||{};
+    const openAlerts=Array.isArray(al)?al.length:(st.alerts_open??null);
+    $('#startLive').innerHTML=`<div class="live-grid">
+      <div><label>EVENTS</label><b>${fmt(st.total_events||0)}</b></div>
+      <div><label>FRAUD RATE</label><b>${st.fraud_rate!=null?pct(st.fraud_rate,2):'—'}</b></div>
+      <div><label>FLAGGED</label><b>${fmt(st.flagged||0)}</b></div>
+      <div><label>MODEL</label><b>${esc(st.model_version||'—')}</b></div>
+      <div><label>ALERTS OPEN</label><b>${openAlerts==null?'—':fmt(openAlerts)}</b></div>
+      <div><label>DRIFT</label><b>${mon&&mon.available?esc(String(mon.overall).toUpperCase()):'warming up'}</b></div>
+    </div><div class="hint" style="margin-top:8px">Live snapshot from the running pipeline. <a href="#/pipeline" onclick="go('pipeline');return false">Pipeline health →</a></div>`;
+  });
+}
+
+// ---------- How It Works ----------
+let _featCache=[];
+function drawFeatures(rows){
+  const el=$('#features');if(!el)return;
+  $('#fcount').textContent=rows.length+' of '+_featCache.length+' features';
+  el.innerHTML=rows.length?rows.map(f=>`<div class="feature-card"><div class="row-f" style="justify-content:space-between"><b>${esc(f.label)}</b><span class="tag LOW">${esc(f.group)}</span></div><div class="m hint" style="margin:2px 0 4px">${esc(f.name)}</div><p>${esc(f.description)}</p></div>`).join(''):'<div class="empty">No features match that search.</div>';
+}
+function vLearn(m){
+  m.innerHTML=`<div class="page-head"><div><span class="eyebrow">HOW IT WORKS</span><h1>One click, six stages.</h1><p>Every decision in AegisClick follows the same path. This page is the map: what enters, what is measured, how the score is fused, and what happens after.</p></div><div class="row-f"><button onclick="go('model')">Model details</button><button class="p" onclick="go('cmd')">Open console</button></div></div>
+  <div class="flow">
+    ${[['01','Ingest','A click arrives through the REST API or the simulator. The server validates the schema and ignores browser-supplied fraud fields, labels, and scores.'],
+       ['02','Windowed features','Per-user, device, IP, and campaign sliding windows produce 23 behavioural features: velocity, timing, repetition, fan-out, geography, and account age.'],
+       ['03','Detection layers','Rules catch deterministic violations. The ML ensemble (MLP + Histogram Gradient Boosting) ranks subtle patterns. Isolation Forest finds outliers. The graph layer links shared devices, IPs, and subnets.'],
+       ['04','Risk fusion','Layer scores are weighted and renormalised over the layers that are actually available. A graph hit boosts the score; a hard rule hit floors it.'],
+       ['05','Decision','The fused score becomes LOW / MEDIUM / HIGH / CRITICAL, then ALLOW / MONITOR / FLAG / BLOCK. HIGH and CRITICAL create alerts; related events merge into incidents.'],
+       ['06','Analyst loop','A person investigates the evidence, blocks or unblocks entities, and records feedback. Feedback can update the online learner; it never rewrites the recorded decision.']].map(([n,t,d])=>`<div class="flow-step"><span class="step-num">${n}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}
+  </div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="panel"><h3>Decision policy <span class="hint">live thresholds</span></h3><div id="policy" class="body skeleton">loading…</div></div>
+    <div class="panel"><h3>What happens after a decision</h3><div class="body"><ul class="plain-list"><li><b>ALLOW / MONITOR</b> — stored for analytics; no alert.</li><li><b>FLAG</b> — visible in the alert queue and event log.</li><li><b>BLOCK</b> — entity added to the blocklist; future clicks are rejected. Auto-block only applies to CRITICAL events after the configured number of hits.</li><li><b>Incident</b> — HIGH/CRITICAL events sharing a user, device, IP, subnet, or campaign+attack window merge into one case.</li><li><b>Feedback</b> — “report as fraud / legitimate” is advisory training signal, not a retroactive edit.</li></ul></div></div>
+  </div>
+  <div class="panel" style="margin-top:12px"><h3>Feature dictionary A–Z <span class="hint" id="fcount"></span></h3><div class="body"><input id="fq" placeholder="Search features by name, group, or meaning…" style="width:100%;max-width:460px"><div id="features" class="feature-grid" style="margin-top:10px"><div class="skeleton">loading…</div></div></div></div>
+  <div class="panel" style="margin-top:12px"><h3>Glossary</h3><div class="body glossary">
+    <div><b>PR-AUC</b><span>Precision–recall area under the curve. Better than accuracy when fraud is rare.</span></div>
+    <div><b>ROC-AUC</b><span>How well the score ranks fraud above legitimate traffic across all thresholds.</span></div>
+    <div><b>FPR</b><span>False-positive rate: share of legitimate events that were flagged or blocked.</span></div>
+    <div><b>PSI</b><span>Population Stability Index: how far live feature distributions have drifted from the reference window. &lt;0.1 stable, &lt;0.25 moderate, above that drift.</span></div>
+    <div><b>Fusion</b><span>Combining layer scores into one risk score with weights, renormalisation, and a graph boost.</span></div>
+    <div><b>Calibration</b><span>Whether a score of 0.90 actually means a 90% chance of fraud. Ranking quality and calibration are different.</span></div>
+    <div><b>Incident</b><span>A merged cluster of related HIGH/CRITICAL activity, not a single event.</span></div>
+    <div><b>Online learner</b><span>A lightweight model updated from analyst-confirmed feedback after a delay.</span></div>
+  </div></div>`;
+  safe($('#policy'),async()=>{const r=await api('/api/settings/system');
+    $('#policy').innerHTML=`<table><thead><tr><th>LEVEL</th><th>SCORE</th><th>ACTION</th></tr></thead><tbody>
+      <tr><td>${tag('LOW')}</td><td class="m">&lt; ${r.medium}</td><td>ALLOW</td></tr>
+      <tr><td>${tag('MEDIUM')}</td><td class="m">≥ ${r.medium}</td><td>MONITOR</td></tr>
+      <tr><td>${tag('HIGH')}</td><td class="m">≥ ${r.high}</td><td>FLAG + alert</td></tr>
+      <tr><td>${tag('CRITICAL')}</td><td class="m">≥ ${r.critical}</td><td>BLOCK${r.auto_block?' (auto after '+r.block_min_hits+' hits)':' (manual)'}</td></tr>
+    </tbody></table><div class="hint">Thresholds are read live from the running system. An analyst can change them in Settings.</div>`;});
+  safe($('#features'),async()=>{const r=await api('/api/features');_featCache=r.features||[];drawFeatures(_featCache);
+    $('#fq').oninput=e=>{const q=e.target.value.toLowerCase().trim();drawFeatures(q?_featCache.filter(f=>(f.name+' '+f.label+' '+f.group+' '+f.description).toLowerCase().includes(q)):_featCache)};});
+}
+
+// ---------- Model Details ----------
+function vModel(m){
+  m.innerHTML=`<div id="modelTop" class="skeleton">Loading measured evaluation…</div><div id="modelReg"></div>`;
+  safe($('#modelTop'),async()=>{
+    const [ev,mod,sys]=await Promise.all([api('/api/evaluation/summary'),api('/api/models'),api('/api/settings/system')]);
+    const met=ev.metrics||{},ens=met.ensemble||{},sy=met.system||{},bm=ev.benchmark||{};
+    const n=v=>v==null?'—':Number(v).toFixed(4);
+    const p=v=>v==null?'—':pct(v,2);
+    const top=`${modelTabs('model')}<div class="page-head"><div><span class="eyebrow">MODEL DETAILS</span><h1>What the model is, and how well it actually does.</h1><p>Every number below is measured from <code>reports/metrics.json</code> and <code>reports/benchmark.json</code>. These are held-out simulator results, not production accuracy claims.</p></div><div class="row-f"><button onclick="go('learn')">How it works</button><button onclick="go('models')">Monitor drift</button></div></div>
+    ${ev.available?`<div class="metric-grid">
+      <div class="metric"><label>ENSEMBLE PR-AUC</label><b>${n(ens.pr_auc)}</b><span>ranking quality</span></div>
+      <div class="metric"><label>ENSEMBLE F1</label><b>${n(ens.f1)}</b><span>at threshold 0.5</span></div>
+      <div class="metric"><label>SYSTEM PRECISION</label><b>${n(sy.flag_precision)}</b><span>HIGH+ flags</span></div>
+      <div class="metric"><label>SYSTEM RECALL</label><b>${n(sy.flag_recall)}</b><span>HIGH+ flags</span></div>
+      <div class="metric"><label>FALSE-POSITIVE RATE</label><b>${sy.flag_fpr==null?'—':pct(sy.flag_fpr,3)}</b><span>legitimate flagged</span></div>
+      <div class="metric"><label>HTTP INGEST</label><b>${bm.http_ingest?fmt(bm.http_ingest.events_per_s,0):'—'}</b><span>events / second</span></div>
+    </div>
+    <div class="panel" style="margin-top:12px"><h3>Measured on held-out data</h3><div class="body">
+      <div class="kv"><span>Model version</span><span class="m">${esc(met.model_version||mod.loaded||'—')}</span><span>Test rows</span><span class="m">${fmt(met.test_rows||0)}</span><span>Fraud rate</span><span class="m">${p(met.test_fraud_rate)}</span><span>Generated</span><span class="m">${met.generated?new Date(met.generated*1000).toISOString().slice(0,10):'—'}</span></div>
+      <div class="hint" style="margin-top:8px">System metrics come from replaying test episodes through the real pipeline (fusion + auto-block). Model metrics are on the held-out test split. Source: <code>reports/metrics.json</code>.</div>
+    </div></div>`:`<div class="empty-state"><h4>No evaluation report found</h4><p>Run <code>make evaluate</code> (or <code>python -m aegis.evaluation.evaluate --quick</code>) to generate <code>reports/metrics.json</code>.</p></div>`}
+    <div class="grid g2" style="margin-top:12px">
+      <div class="panel"><h3>What the model is</h3><div class="body"><ul class="plain-list">
+        <li><b>MLP + Histogram Gradient Boosting</b> — the production ensemble; their probabilities are averaged.</li>
+        <li><b>Logistic regression</b> — an interpretable baseline, reported but not in the ensemble by default.</li>
+        <li><b>Isolation Forest</b> — unsupervised outlier score, mapped through the legitimate-traffic ECDF.</li>
+        <li><b>Rule engine</b> — deterministic rate, timing, user-agent, and fan-out checks.</li>
+        <li><b>Graph layer</b> — corroborating evidence from shared devices, IPs, and subnets.</li>
+        <li><b>Online learner</b> — SGD updated from analyst-confirmed feedback after a delay.</li>
+      </ul><div class="hint">Production version: <b>${esc(mod.production||'—')}</b> · loaded: <b>${esc(mod.loaded||'—')}</b> · explainer: <b>${esc(mod.explain_method||'—')}</b></div></div></div>
+      <div class="panel"><h3>Calibration <span class="hint">score ≠ probability</span></h3><div class="body">
+        ${met.calibration?`<div class="kv"><span>Brier score</span><span class="m">${n(met.calibration.brier)}</span><span>Expected calibration error</span><span class="m">${n(met.calibration.ece)}</span><span>Method</span><span class="m">${esc(met.calibration.method||'—')}</span></div><div class="hint">Lower Brier and ECE are better. Calibration is fitted on validation data and evaluated on held-out test data.</div>`:`<div class="callout warn"><b>Not calibrated yet.</b> Scores are fusion scores, not calibrated probabilities. A score of 0.90 means “high risk”, not “90% chance of fraud”. The model card documents this gap; calibration is the next evaluation step.</div>`}
+      </div></div>
+    </div>
+    <div class="panel" style="margin-top:12px"><h3>Action thresholds</h3><div class="body"><table><thead><tr><th>LEVEL</th><th>SCORE</th><th>ACTION</th></tr></thead><tbody>
+      <tr><td>${tag('LOW')}</td><td class="m">&lt; ${sys.medium}</td><td>ALLOW</td></tr>
+      <tr><td>${tag('MEDIUM')}</td><td class="m">≥ ${sys.medium}</td><td>MONITOR</td></tr>
+      <tr><td>${tag('HIGH')}</td><td class="m">≥ ${sys.high}</td><td>FLAG + alert</td></tr>
+      <tr><td>${tag('CRITICAL')}</td><td class="m">≥ ${sys.critical}</td><td>BLOCK${sys.auto_block?' (auto after '+sys.block_min_hits+' hits)':' (manual)'}</td></tr>
+    </tbody></table><div class="hint">Auto-block is ${sys.auto_block?'ON':'OFF'}; block_min_hits = ${sys.block_min_hits}.</div></div></div>
+    <div class="panel" style="margin-top:12px"><h3>What it cannot do</h3><div class="body"><ul class="plain-list">
+      <li>It is trained and evaluated on <b>simulator data</b>; it is not validated on real advertiser traffic.</li>
+      <li>Mimicry and low-and-slow attacks are the hardest; see the per-attack table in <code>reports/EVALUATION.md</code>.</li>
+      <li>PR-AUC and F1 are ranking/decision metrics, not “accuracy” in the everyday sense.</li>
+      <li>Calibration is not yet fitted, so do not treat a score as a literal probability.</li>
+      <li>Auto-block is a policy choice; review it before enabling on real traffic.</li>
+    </ul></div></div>`;
+    $('#modelTop').className='';$('#modelTop').innerHTML=top;
+    const reg=mod.registry||{},vers=Object.entries(reg.versions||{}).reverse();
+    $('#modelReg').innerHTML=`<div class="panel" style="margin-top:12px"><h3>Model registry <span class="tag LOW">PRODUCTION ${esc(reg.production||'—')}</span></h3><div class="body scroll"><table><thead><tr><th>VERSION</th><th>PR-AUC</th><th>ROC-AUC</th><th>F1 @ 0.5</th><th>TRAINED</th></tr></thead><tbody>${vers.map(([v,i])=>{const m=i.metrics||{},e=m.ensemble||{};return `<tr><td class="m">${esc(v)}${v===reg.production?' *':''}</td><td class="m">${n(e.pr_auc)}</td><td class="m">${n(e.roc_auc)}</td><td class="m">${n(e['f1@0.5'])}</td><td class="m">${i.trained_at?new Date(i.trained_at*1000).toISOString().slice(0,10):'—'}</td></tr>`}).join('')||'<tr><td class="empty" colspan="5">No registered versions yet.</td></tr>'}</tbody></table></div><div class="hint">Registry metrics are validation metrics from training, not the held-out test numbers above.</div></div>`;
+  });
+}
+
+// ---------- Live Console ----------
 function vCmd(m){
   m.innerHTML=`<div class="kpis" id="kpis"></div>
   <div class="grid g2"><div class="panel"><h3>Live Decision Stream <span class="row-f"><input id="flt" placeholder="filter user/ad/campaign (/)" value="${esc(S.filter)}" style="width:210px">
@@ -293,7 +459,7 @@ function track(items){for(const e of items){const sec=Math.floor(Date.now()/1000
   if(S.series.length>300)S.series.splice(0,100)}
 
 function vIncidents(m){
-  m.innerHTML=`<div class="panel"><h3>INCIDENTS <span class="row-f"><select id="is"><option value="">all</option><option>open</option><option>closed</option></select><button class="d" onclick="clearScope('incidents')">CLEAR</button></span></h3><div id="ibody" class="skeleton">loading...</div></div>`;
+  m.innerHTML=`<div class="panel"><h3>INCIDENTS <span class="row-f"><select id="is"><option value="">all</option><option>open</option><option>closed</option></select></span></h3><div id="ibody" class="skeleton">loading...</div></div>`;
   async function load(){const st=$('#is').value;const r=await api('/api/incidents'+(st?'?status='+st:''));const el=$('#ibody');if(!r.length){el.className='body';el.innerHTML=`<div class="empty-state"><h4>No incidents ${st?'in this status':'yet'}</h4><p>Incidents appear when related high-risk clicks arrive. You can start a labeled demo run to see how they group.</p><button class="p" onclick="seedDemo()">Load demo traffic</button></div>`;return}
     el.className='body';el.innerHTML=`<div class="scroll"><table><thead><tr><th>ID</th><th>STATUS</th><th>CLASSIFICATION</th><th>ENTITIES</th><th>LAST ACTIVITY</th><th></th></tr></thead>${r.map(i=>`<tr class="row" onclick="go('incident','${esc(i.id)}')"><td class="m">#${esc(i.id)}</td><td>${tag(i.status)}</td><td>${esc(i.classification||'Unclassified')}</td><td class="m">${esc((i.entities_preview||[]).join(', '))}</td><td class="m">${hms(i.last_seen||i.first_seen)}</td><td><button onclick="event.stopPropagation();go('incident','${esc(i.id)}')">Open</button></td></tr>`).join('')}</table></div>`}
   $('#is').onchange=load;safe($('#ibody'),load)}
@@ -311,20 +477,20 @@ function vIncident(m){
 }
 window.blockAllIncident=()=>{confirmBox('Block all identities, devices, and IPs in incident #'+(S.incidentId||'')+'?',async()=>{try{await api('/api/incidents/'+encodeURIComponent(S.incidentId||'')+'/block-all',{method:'POST',body:{confirm:true}});toast('All incident entities blocked');go('blocklist')}catch(e){toast(e.message,true)}},{title:'Block incident cluster',btn:'Block all entities'})}
 function vTarget(m){
-  m.innerHTML=`<div class="panel"><h3>TARGETED ANALYSIS <span class="row-f"><select id="tw"><option value="0">all time</option><option value="5">last 5 min</option><option value="60">last hour</option><option value="1440">last day</option></select><button class="p" id="tgo">APPLY</button></span></h3><div id="tbody" class="skeleton">loading...</div></div>`;
+  m.innerHTML=analysisTabs('target')+`<div class="panel"><h3>TARGETED ANALYSIS <span class="row-f"><select id="tw"><option value="0">all time</option><option value="5">last 5 min</option><option value="60">last hour</option><option value="1440">last day</option></select><button class="p" id="tgo">APPLY</button></span></h3><div id="tbody" class="skeleton">loading...</div></div>`;
   async function load(){const w=$('#tw').value;const r=await api('/api/analysis/target?since_minutes='+w);const el=$('#tbody');el.className='body';
     const tb=(rows,title)=>`<div class="panel" style="margin-top:10px"><h3>${title}</h3><div class="scroll"><table><thead><tr><th>KEY</th><th>N</th></tr></thead>${(rows||[]).map(x=>`<tr><td class="m">${esc(x.user_id||x.campaign_id||x.k||x.id||JSON.stringify(x).slice(0,40))}</td><td class="m">${fmt(x.clicks||x.n||x.count||0)}</td></tr>`).join('')||'<tr><td class="empty">none</td></tr>'}</table></div></div>`;
     el.innerHTML=`<div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><label>WASTED CLICKS</label><b>${fmt(r.wasted_clicks)}</b></div><div class="kpi"><label>AT RISK USERS</label><b>${fmt(r.at_risk_users)}</b></div><div class="kpi"><label>CAMPAIGNS</label><b>${fmt((r.campaigns||[]).length)}</b></div></div>
      ${tb(r.campaigns,'CAMPAIGNS')}${tb(r.victims,'VICTIMS')}${tb(r.clean,'CLEAN')}`};
   $('#tgo').onclick=load;safe($('#tbody'),load)}
 function vLogs(m){
-  m.innerHTML=`<div class="panel"><h3>EVENT LOGS <span class="row-f"><input id="lq" placeholder="search text" style="width:160px"><select id="ll"><option value="">all levels</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select><button class="p" id="lgo">APPLY</button><button onclick="exportCsv()">Export CSV</button></span></h3><div id="lbody" class="skeleton">loading...</div></div>`;
+  m.innerHTML=analysisTabs('logs')+`<div class="panel"><h3>EVENT LOGS <span class="row-f"><input id="lq" placeholder="search text" style="width:160px"><select id="ll"><option value="">all levels</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select><button class="p" id="lgo">APPLY</button><button onclick="exportCsv()">Export CSV</button></span></h3><div id="lbody" class="skeleton">loading...</div></div>`;
   async function load(){const q=$('#lq').value;const l=$('#ll').value;const r=await api('/api/logs/events?'+(q?'q='+encodeURIComponent(q)+'&':'')+(l?'level='+l+'&':'')+'limit=200');const el=$('#lbody');el.className='body';
     const rows=r.events||r.items||r||[];
     el.innerHTML=rows.length?`<div class="scroll"><table><thead><tr><th>TIME</th><th>USER</th><th>AD</th><th>CAMPAIGN</th><th>RISK</th><th>LEVEL</th><th>ACTION</th></tr></thead>${rows.map(e=>`<tr class="row" onclick="openEvent('${esc(e.id||e.event_id)}')"><td class="m">${hms(e.ts||e.timestamp)}</td><td class="m">${esc(e.user||e.user_id)}</td><td class="m">${esc(e.ad||e.ad_id)}</td><td class="m">${esc(e.campaign||e.campaign_id)}</td><td class="m">${(e.risk||0).toFixed(3)}</td><td>${tag(e.level)}</td><td>${tag(e.action)}</td></tr>`).join('')}</table></div>`:'<div class="empty">NO EVENTS</div>'};
   $('#lgo').onclick=load;safe($('#lbody'),load)}
 function vPatterns(m){
-  m.innerHTML=`<div class="panel"><h3>PATTERN LIBRARY <span class="row-f"><button class="p" onclick="newPattern()">NEW PATTERN</button></span></h3><div id="pbody" class="skeleton">loading...</div></div><div id="peditor"></div>`;
+  m.innerHTML=analysisTabs('patterns')+`<div class="panel"><h3>PATTERN LIBRARY <span class="row-f"><button class="p" onclick="newPattern()">NEW PATTERN</button></span></h3><div id="pbody" class="skeleton">loading...</div></div><div id="peditor"></div>`;
   async function load(){const r=await api('/api/patterns');let saved=[];try{const s=await api('/api/simulations/saved');saved=s.saved||s.items||s||[];}catch(e){}const el=$('#pbody');el.className='body';
     const pats=r.patterns||r.items||r||[];
     const builtins=r.builtins||[];
@@ -343,7 +509,7 @@ window.newPattern=()=>{$('#peditor').innerHTML=`<div class="panel" style="margin
 window.savePattern=async()=>{const fields=[...document.querySelectorAll('.pc-field')],ops=[...document.querySelectorAll('.pc-op')],values=[...document.querySelectorAll('.pc-value')];const conditions=fields.map((f,i)=>({field:f.value,op:ops[i].value,value:Number(values[i].value)}));if(conditions.some(c=>!Number.isFinite(c.value))){toast('Enter a number for each condition',true);return}try{await api('/api/patterns',{method:'POST',body:{name:$('#pn').value.trim(),description:$('#pd').value.trim(),action:$('#pa').value,signature:{conditions}}});toast('Pattern created');$('#peditor').innerHTML='';vPatterns($('#main'))}catch(e){toast(e.message,true)}}
 window.delPattern=(id)=>{confirmBox('Delete this detection signature permanently?',async()=>{try{await api('/api/patterns/'+id,{method:'DELETE'});toast('Pattern deleted');vPatterns($('#main'))}catch(e){toast(e.message,true)}},{title:'Delete pattern',btn:'Delete'})}
 function vSaved(m){
-  m.innerHTML=`<div class="panel"><h3>SAVED ATTACKS <span class="row-f"><a class="button-link" href="/sim" target="_blank">Open simulator</a><button class="p" onclick="importSaved()">Import JSON</button></span></h3><div id="sbody" class="skeleton">loading...</div></div><div id="seditor"></div>`;
+  m.innerHTML=analysisTabs('saved')+`<div class="panel"><h3>SAVED ATTACKS <span class="row-f"><a class="button-link" href="/sim" target="_blank">Open simulator</a><button class="p" onclick="importSaved()">Import JSON</button></span></h3><div id="sbody" class="skeleton">loading...</div></div><div id="seditor"></div>`;
   async function load(){const r=await api('/api/simulations/saved');const el=$('#sbody');el.className='body';
     const items=r.saved||r.items||r||[];
     el.innerHTML=items.length?`<div class="scroll"><table><thead><tr><th>NAME</th><th>TAGS</th><th>CREATED</th><th></th></tr></thead>${items.map(s=>`<tr><td class="m">${esc(s.name)}</td><td class="m">${esc((s.tags||[]).join(', '))}</td><td class="m">${hms(s.created_at||s.ts)}</td><td class="row-f"><button onclick="replaySaved('${esc(s.id)}')">REPLAY</button><button onclick="dupSaved('${esc(s.id)}')">DUP</button><button onclick="exportSaved('${esc(s.id)}')">Export CSV</button><button class="d" onclick="delSaved('${esc(s.id)}')">DELETE</button></td></tr>`).join('')}</table></div>`:'<div class="empty">No saved attacks yet. Run a simulation then save it.</div>'};
@@ -386,7 +552,7 @@ window.doImport=async()=>{try{const j=JSON.parse($('#imp').value);await api('/ap
 let demoStarting=false;
 window.seedDemo=async()=>{if(demoStarting)return;demoStarting=true;const startView=S.view;try{await api('/api/simulation/bot',{method:'POST',body:{duration:6,intensity:6,target_campaign:'C1'}});toast('Synthetic bot traffic started. This view will refresh when the run finishes.');window.setTimeout(()=>{demoStarting=false;if(S.view===startView)render()},8500)}catch(e){demoStarting=false;toast('Could not start demo traffic: '+e.message,true)}}
 function vSearch(m){
-  m.innerHTML=`<div class="panel"><h3>SEARCH <span class="row-f"><select id="sex" style="width:200px"><option value="">example queries</option><option value="U001">User U001</option><option value="C1">Campaign C1</option><option value="bot">attack: bot</option><option value="click_farm">attack: click_farm</option><option value="incident">incidents</option><option value="alert">alerts</option></select><input id="sq" placeholder="user, campaign, ad, device, incident, alert" style="width:260px"><button class="p" id="sgo">SEARCH</button><button class="p" id="sall">SEARCH ALL</button></span></h3><div id="sres" class="body"><div class="empty">Type a query or pick an example.</div></div></div>`;
+  m.innerHTML=analysisTabs('search')+`<div class="panel"><h3>SEARCH <span class="row-f"><select id="sex" style="width:200px"><option value="">example queries</option><option value="U001">User U001</option><option value="C1">Campaign C1</option><option value="bot">attack: bot</option><option value="click_farm">attack: click_farm</option><option value="incident">incidents</option><option value="alert">alerts</option></select><input id="sq" placeholder="user, campaign, ad, device, incident, alert" style="width:260px"><button class="p" id="sgo">SEARCH</button><button class="p" id="sall">SEARCH ALL</button></span></h3><div id="sres" class="body"><div class="empty">Type a query or pick an example.</div></div></div>`;
   $('#sex').onchange=e=>{if(e.target.value){$('#sq').value=e.target.value;run()}};
   async function run(){const q=$('#sq').value.trim();if(!q)return;const r=await api('/api/analysis/search?q='+encodeURIComponent(q));const el=$('#sres');let html='';for(const [k,v] of Object.entries(r)){if(k==='q')continue;if(Array.isArray(v)&&v.length){html+='<h4>'+esc(k.toUpperCase())+'</h4><div class="scroll"><table><thead><tr><th>ID</th></tr></thead>'+v.map(x=>'<tr><td class="m">'+esc(x.id||x.user_id||x.campaign_id||x.ad_id||x.device_id||JSON.stringify(x).slice(0,60))+'</td></tr>').join('')+'</table></div>'}}el.innerHTML=html||'<div class="empty">No results.</div>'}
   async function runAll(){const el=$('#sres');el.innerHTML='<div class="skeleton">searching...</div>';let html='';const examples=['U001','U002','C1','C2','bot','alert'];for(const q of examples){try{const r=await api('/api/analysis/search?q='+encodeURIComponent(q));for(const [k,v] of Object.entries(r)){if(k==='q')continue;if(Array.isArray(v)&&v.length){html+='<h4>'+esc(q)+' - '+esc(k.toUpperCase())+'</h4><div class="scroll"><table><thead><tr><th>ID</th></tr></thead>'+v.slice(0,5).map(x=>'<tr><td class="m">'+esc(x.id||x.user_id||x.campaign_id||x.ad_id||x.device_id||JSON.stringify(x).slice(0,60))+'</td></tr>').join('')+'</table></div>'}}}catch(e){}}el.innerHTML=html||'<div class="empty">No results.</div>'}
@@ -472,7 +638,7 @@ function drawGraph(g,cid){const c=cid?document.getElementById(cid):$('#gc');if(!
   x.fillStyle='#89939E';x.font=`${11*devicePixelRatio}px monospace`;x.fillText(N.length+' nodes',8,H-6)}
 
 /* ---------------- Analytics ---------------- */
-function vAnalytics(m){m.innerHTML=`<div class="panel"><h3>Cross-layer overview <span class="hint">Correlated risk signals across incidents, alerts, and blocked entities</span></h3><div id="combined-body" class="body skeleton">Loading combined signals…</div></div>
+function vAnalytics(m){m.innerHTML=analysisTabs('analytics')+`<div class="panel"><h3>Cross-layer overview <span class="hint">Correlated risk signals across incidents, alerts, and blocked entities</span></h3><div id="combined-body" class="body skeleton">Loading combined signals…</div></div>
  <div class="panel" style="margin-top:10px"><h3>FILTERS <span class="row-f"><select id="aw"><option value="0">all time</option><option value="5">last 5 min</option><option value="60">last hour</option><option value="1440">last day</option></select>
  <input id="ac" placeholder="campaign e.g. C10" style="width:120px"><input id="ak" placeholder="country e.g. IN" style="width:90px"><select id="al"><option value="">any level</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select><button class="p" id="ago">APPLY</button></span></h3><div id="abody" class="body"></div></div>
   <div class="panel" style="margin-top:10px"><h3>FRAUD TIMELINE <span class="row-f" id="twin">${['1m','5m','1h','24h'].map(w=>`<button data-w="${w}" class="${w===S.tw?'p':''}">LAST ${w.toUpperCase()}</button>`).join('')}</span></h3><div class="body"><canvas id="atl" height="150" style="height:150px"></canvas><div class="hint" id="atlinfo"></div></div></div>`;
@@ -495,7 +661,7 @@ async function loadAn(){const el=$('#abody');el.innerHTML='<div class="skeleton"
 
 /* ---------------- Campaigns ---------------- */
 const inr=n=>'\u20B9'+fmt(n,2);
-function vCampaigns(m){m.innerHTML=`<div class="panel"><h3>Campaign Risk & Budget Loss <span class="row-f"><select id="cw"><option value="0">all time</option><option value="5">last 5 min</option><option value="60">last hour</option><option value="1440">last day</option></select></span></h3><div id="cbody" class="body skeleton">loading...</div></div><div id="cdet"></div>`;
+function vCampaigns(m){m.innerHTML=analysisTabs('campaigns')+`<div class="panel"><h3>Campaign Risk & Budget Loss <span class="row-f"><select id="cw"><option value="0">all time</option><option value="5">last 5 min</option><option value="60">last hour</option><option value="1440">last day</option></select></span></h3><div id="cbody" class="body skeleton">loading...</div></div><div id="cdet"></div>`;
   $('#cw').onchange=loadCamp;every(loadCamp,5000)}
 async function loadCamp(){const el=$('#cbody');if(!el)return;try{const r=await api('/api/campaigns?since_minutes='+$('#cw').value);el.className='body';
   el.innerHTML=`<div class="kpis" style="grid-template-columns:repeat(4,1fr)"><div class="kpi"><label>CLICKS</label><b>${fmt(r.totals.clicks)}</b></div><div class="kpi"><label>SPEND</label><b>${inr(r.totals.spend)}</b></div><div class="kpi"><label>WASTED ON SUSPICIOUS</label><b style="color:var(--crit)">${inr(r.totals.wasted)}</b></div><div class="kpi"><label>WASTE RATIO</label><b>${r.totals.spend?pct(r.totals.wasted/r.totals.spend,2):'-'}</b></div></div>
@@ -506,7 +672,7 @@ async function campDetail(id){const el=$('#cdet');el.innerHTML='<div class="skel
   el.innerHTML=`<div class="grid g3" style="margin-top:10px">${t(d.top_users,'TOP SUSPICIOUS USERS - '+esc(id))}${t(d.top_ips,'TOP SUSPICIOUS IPs')}${t(d.by_country,'BY COUNTRY')}</div>`}catch(e){el.innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
 
 /* ---------------- Models ---------------- */
-function vModels(m){m.innerHTML='<div id="mbody" class="skeleton">loading...</div><div id="mon"></div>';safe($('#mbody'),async()=>{const r=await api('/api/models'),reg=r.registry,vs=Object.entries(reg.versions||{}).reverse();
+function vModels(m){m.innerHTML=modelTabs('models')+'<div id="mbody" class="skeleton">loading...</div><div id="mon"></div>';safe($('#mbody'),async()=>{const r=await api('/api/models'),reg=r.registry,vs=Object.entries(reg.versions||{}).reverse();
   const bars=(o,cls)=>{const e=Object.entries(o||{}).slice(0,10),mx=Math.max(0.001,...e.map(x=>x[1]));return e.length?e.map(([k,v])=>`<div class="row-f" style="margin:4px 0"><span style="width:170px">${esc(k)}</span><div class="bar ${cls}" style="flex:1"><i style="width:${100*Math.max(0,v)/mx}%"></i></div><span class="m" style="width:56px;text-align:right">${v.toFixed(3)}</span></div>`).join(''):'<div class="empty">Not available for this model version. Run make train.</div>'};
   const col=i=>(i.metrics&&i.metrics);
   $('#mbody').className='';$('#mbody').innerHTML=`<div class="grid g22"><div class="panel"><h3><span class="ai">Model Registry & Governance</span><span class="tag LOW">PRODUCTION ${esc(reg.production)}</span></h3><div class="scroll"><table><thead><tr><th>VER</th><th>NN</th><th>HGB</th><th>XGB</th><th>LGBM</th><th>LOGREG</th><th>ENS F1</th></tr></thead>${vs.map(([v,i])=>{const q=k=>(i.metrics[k]?.pr_auc);const f=x=>x==null?'-':x.toFixed(4);return `<tr><td class="m">${esc(v)}${v===reg.production?' *':''}</td><td class="m">${f(q('mlp'))}</td><td class="m">${f(q('hgb'))}</td><td class="m">${f(q('xgb'))}</td><td class="m">${f(q('lgbm'))}</td><td class="m">${f(q('logreg'))}</td><td class="m">${f(i.metrics.ensemble?.['f1@0.5'])}</td></tr>`}).join('')}</table></div>
@@ -528,7 +694,7 @@ function drawQuality(d){const c=$('#pq');if(!c)return;const w=c.width=c.clientWi
   const line=(k,col)=>{x.strokeStyle=col;x.lineWidth=1.5*devicePixelRatio;x.beginPath();let first=true;q.forEach((p,i)=>{if(p[k]==null)return;const X=w*i/(q.length-1),Y=h-(h-6)*p[k]-3;first?x.moveTo(X,Y):x.lineTo(X,Y);first=false});x.stroke()};line('precision','#4aa3d8');line('recall','#e5484d')}
 
 /* ---------------- Pipeline ---------------- */
-function vPipeline(m){m.innerHTML='<div id="pbody" class="skeleton">loading...</div>';every(()=>safe($('#pbody'),async()=>{const r=await api('/api/pipeline'),c=r.health.components,s=r.stats,pub=r.topics.published||{};
+function vPipeline(m){m.innerHTML=modelTabs('pipeline')+'<div id="pbody" class="skeleton">loading...</div>';every(()=>safe($('#pbody'),async()=>{const r=await api('/api/pipeline'),c=r.health.components,s=r.stats,pub=r.topics.published||{};
   const node=(n,k,extra)=>`<div class="panel" style="text-align:center"><h3 style="justify-content:center">${n}</h3><div class="body"><span class="dot ${esc(c[k]?.state)}"></span>${esc(c[k]?.state||'')}<div class="hint m">${extra||''}</div><div class="hint">${esc(c[k]?.detail||'')}</div></div></div>`;
   $('#pbody').className='';$('#pbody').innerHTML=`<div class="grid" style="grid-template-columns:repeat(4,1fr)">${node('EVENT BUS','bus',`${r.topics.mode} | lag ${s.bus.lag}`)}${node('SHARED STATE','state','')}${node('DATABASE','database','')}${node('ML ENSEMBLE','ml',s.model_version)}${node('ANOMALY','anomaly','')}${node('GRAPH','graph','')}${node('ONLINE LEARNER','online','')}${node('AGENT','agent','')}${c.neo4j?node('NEO4J MIRROR','neo4j',''):''}</div>
   <div class="grid g22" style="margin-top:10px"><div class="panel"><h3>TOPICS (published)</h3><table>${Object.entries(pub).map(([k,v])=>`<tr><td class="m">${esc(k)}</td><td class="m">${fmt(v)}</td></tr>`).join('')||'<tr><td class="empty">none</td></tr>'}</table></div>
@@ -536,11 +702,11 @@ function vPipeline(m){m.innerHTML='<div id="pbody" class="skeleton">loading...</
   <div class="panel" style="margin-top:10px"><h3>LATENCY / THROUGHPUT</h3><div class="body m">detection p50 ${s.latency_ms.p50}ms | p95 ${s.latency_ms.p95}ms | duplicates ${s.duplicates} | invalid ${s.invalid} | rejected ${s.rejected}</div></div>`}),2000)}
 
 /* ---------------- Blocklist / Alerts ---------------- */
-function vBlocklist(m){m.innerHTML=`<div class="panel"><h3>Active Entity Blocklist <span class="row-f"><select id="bt"><option>user</option><option>device</option><option>ip</option></select><input id="bi" placeholder="id / ip"><button class="d" id="bb">BLOCK</button><button class="d" onclick="clearScope('blocklist')">CLEAR BLOCK-LIST</button></span></h3><div id="bbody" class="skeleton">loading...</div></div>`;
+function vBlocklist(m){m.innerHTML=`<div class="panel"><h3>Active Entity Blocklist <span class="row-f"><select id="bt"><option>user</option><option>device</option><option>ip</option></select><input id="bi" placeholder="id / ip"><button class="d" id="bb">BLOCK</button><button onclick="clearScope('blocklist')">CLEAR</button></span></h3><div id="bbody" class="skeleton">loading...</div></div>`;
   $('#bb').onclick=async()=>{try{await api('/api/blocked',{method:'POST',body:{entity_type:$('#bt').value,entity_id:$('#bi').value.trim(),reason:'manual block'}});loadBl()}catch(e){toast(e.message)}};every(loadBl,4000)}
 async function loadBl(){const el=$('#bbody');if(!el)return;try{const r=await api('/api/blocked');el.className='';el.innerHTML=r.length?`<div class="scroll" style="max-height:600px"><table><thead><tr><th>TYPE</th><th>ENTITY</th><th>WHY (PLAIN ENGLISH)</th><th>SCORE</th><th>BY</th><th>TIME</th><th></th></tr></thead>${r.map(b=>`<tr><td>${esc(b.entity_type)}</td><td class="m">${b.entity_type==='user'?`<a href="#/investigation/user/${encodeURIComponent(b.entity_id)}" onclick="go('user','${esc(b.entity_id)}");return false">${esc(b.entity_id)}</a>`:esc(b.entity_id)}</td><td>${whyCell(b)}</td><td class="m">${(b.score*100).toFixed(1)}%</td><td>${esc(b.blocked_by)}</td><td class="m">${hms(b.ts)}</td><td><button onclick="unblock('${esc(b.entity_type)}",'${esc(b.entity_id)}')">UNBLOCK</button></td></tr>`).join('')}</table></div>`:'<div class="empty">Active Entity Blocklist EMPTY</div>'}catch(e){el.innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
 function unblock(t,i){confirmBox('Unblock '+t+' '+i+'? This re-admits its incoming ad clicks.',async()=>{try{await api(`/api/blocked/${t}/${encodeURIComponent(i)}?confirm=true`,{method:'DELETE'});toast(i+' unblocked');S.view==='blocklist'?loadBl():loadUser()}catch(e){toast(e.message)}},{title:'Confirm unblock',btn:'Unblock traffic'})}
-function vAlerts(m){m.innerHTML=`<div class="panel"><h3>Alert Management Center <span class="row-f"><select id="as"><option value="">all</option><option>open</option><option>acknowledged</option><option>resolved</option></select><button class="d" onclick="clearScope('alerts')">CLEAR ALERTS</button></span></h3><div id="abody2" class="skeleton">loading...</div></div>`;$('#as').onchange=loadAl;every(loadAl,4000)}
+function vAlerts(m){m.innerHTML=`<div class="panel"><h3>Alert Management Center <span class="row-f"><select id="as"><option value="">all</option><option>open</option><option>acknowledged</option><option>resolved</option></select><button onclick="clearScope('alerts')">CLEAR</button></span></h3><div id="abody2" class="skeleton">loading...</div></div>`;$('#as').onchange=loadAl;every(loadAl,4000)}
 async function loadAl(){const el=$('#abody2');if(!el)return;try{const r=await api('/api/alerts'+($('#as').value?'?status='+$('#as').value:''));el.className='';
   el.innerHTML=r.length?r.map(a=>`<div style="padding:8px 12px;border-top:1px solid var(--bd)">${tag(a.severity)} <b>${esc(a.title)}</b> <span class="hint m">${hms(a.ts)} | ${esc(a.status)}</span>
    ${reasonBlock(a.details,a.id,a.user_id)}<div class="row-f" style="margin-top:4px"><button onclick="openAlertDetail(${a.id})">DETAILS</button><button onclick="setAl(${a.id},'acknowledged')">ACK</button><button onclick="setAl(${a.id},'resolved')">RESOLVE</button>${a.user_id?`<button onclick="go('user','${esc(a.user_id)}')">INVESTIGATE</button>`:''}</div></div>`).join(''):'<div class="empty">NO ACTIVE FRAUD ALERTS<br><span class="hint">No critical threats detected.</span></div>'}catch(e){el.innerHTML=`<div class="empty">${esc(e.message)}</div>`}}
@@ -620,7 +786,7 @@ function vRules(m){m.innerHTML='<div id="rbody" class="skeleton">loading...</div
     try{await api('/api/rules',{method:'PUT',body:b});$('#rmsg').textContent='applied';toast('Rules updated')}catch(e){$('#rmsg').textContent=e.message}}})}
 
 /* ---------------- Settings ---------------- */
-function vSettings(m){m.innerHTML='<div class="row-f" style="margin-bottom:10px;gap:6px"><button onclick="go(\'settings\')">System &amp; AI</button><button onclick="go(\'models\')">Models</button><button onclick="go(\'pipeline\')">Pipeline</button><button onclick="go(\'rules\')">Rules</button><button onclick="go(\'datarst\')">Data &amp; Reset</button></div><div id="sbody" class="skeleton">loading...</div>';safe($('#sbody'),async()=>{let ai=null;const sys=await api('/api/settings/system');try{ai=await api('/api/settings/ai')}catch(e){ai=null}$('#sbody').className='';$('#sbody').innerHTML=`<div class="grid g22"><div class="panel"><h3><span class="ai">AI CONFIGURATION</span><span class="hint">admin only</span></h3><div class="body">${ai?`
+function vSettings(m){m.innerHTML='<div class="row-f" style="margin-bottom:10px;gap:6px"><button onclick="go(\'settings\')">System &amp; AI</button><button onclick="go(\'models\')">Models</button><button onclick="go(\'pipeline\')">Pipeline</button><button onclick="go(\'rules\')">Rules</button><button onclick="go(\'datarst\')">Data &amp; Reset</button></div><div id="sbody" class="skeleton">loading...</div>';safe($('#sbody'),async()=>{let ai=null;const sys=await api('/api/settings/system');if(Auth.role==='admin'){try{ai=await api('/api/settings/ai')}catch(e){ai=null}}$('#sbody').className='';$('#sbody').innerHTML=`<div class="grid g22"><div class="panel"><h3><span class="ai">AI CONFIGURATION</span><span class="hint">admin only</span></h3><div class="body">${ai?`
    <div class="hint">Agent status: ${esc(ai.status.state)} - ${esc(ai.status.detail)}. The agent is optional: without a key the platform uses rule-based explanations.</div>
    <label class="f">LLM PROVIDER</label><select id="sp">${['disabled','grok','openai','claude','ollama'].map(p=>`<option ${ai.provider===p?'selected':''}>${p}</option>`).join('')}</select>
    <label class="f">API KEY ${ai.has_key?'(stored encrypted - leave blank to keep)':''}</label><input id="sk" type="password" autocomplete="off" placeholder="${ai.has_key?'********':'paste key'}" style="width:100%">
@@ -654,7 +820,7 @@ const every=(fn,ms)=>{fn();S.timers.push(setInterval(fn,ms))};
 const NAV_OF={incident:'incidents',target:'analytics'};
 
 // ---------- View dispatcher ----------
-const VIEW_FN={cmd:vCmd,user:vUser,analytics:vAnalytics,campaigns:vCampaigns,models:vModels,incidents:vIncidents,incident:vIncident,target:vTarget,logs:vLogs,patterns:vPatterns,saved:vSaved,search:vSearch,datarst:vDataRst,
+const VIEW_FN={start:vStart,learn:vLearn,model:vModel,cmd:vCmd,user:vUser,analytics:vAnalytics,campaigns:vCampaigns,models:vModels,incidents:vIncidents,incident:vIncident,target:vTarget,logs:vLogs,patterns:vPatterns,saved:vSaved,search:vSearch,datarst:vDataRst,
                pipeline:vPipeline,blocklist:vBlocklist,alerts:vAlerts,rules:vRules,settings:vSettings};
 function render(){const m=$('#main'),fn=VIEW_FN[S.view];
   if(!fn){m.innerHTML='<div class="empty">This page is not built yet: '+esc(S.view)+'</div>';return}
@@ -700,7 +866,7 @@ function closePalette(){$('#palette').classList.remove('on')}
 // ---------- Auth callback ----------
 window.onAuthed=()=>{
   try{$('#who').textContent=Auth.email+' ['+Auth.role+']'}catch(e){}
-  try{if(!location.hash)location.hash='#/command'; onRoute()}catch(e){const m=$('#main');if(m)m.innerHTML='<div class="empty">ERROR: '+esc(e.message)+'</div>'}
+  try{if(!location.hash)location.hash='#/start'; onRoute()}catch(e){const m=$('#main');if(m)m.innerHTML='<div class="empty">ERROR: '+esc(e.message)+'</div>'}
   try{S.ws&&S.ws.close(); S.ws=connectWS(onMsg,ok=>{if(!ok)$('#foot').textContent='websocket reconnecting...'})}catch(e){$('#foot').textContent='websocket unavailable: '+e.message}
 };
 
