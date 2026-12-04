@@ -11,7 +11,11 @@ __pycache__/
 
 # Data & Reports
 /data/
-/reports/
+/reports/*
+!/reports/*.json
+!/reports/*.md
+!/reports/baseline/
+!/reports/baseline/**
 *.db*
 *.sqlite
 *.pkl
@@ -30,6 +34,8 @@ env/
 
 # Cached
 .ruff_cache/
+.coverage
+htmlcov/
 
 # GUI
 *.json.key

@@ -5,7 +5,7 @@ BIN := $(VENV)/bin
 PORT ?= 8000
 export PYTHONPATH := $(CURDIR)
 .DEFAULT_GOAL := help
-.PHONY: help setup setup-full flink-test run dev train train-quick evaluate benchmark talkingdata test test-fast cov lint format verify demo simulate clean docker-up docker-down docker-build deploy package all
+.PHONY: help setup setup-full flink-test run dev train train-quick evaluate benchmark talkingdata test test-fast cov lint format verify demo simulate clean docker-up docker-down docker-build deploy package all baseline docs-numbers
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n",$$1,$$2}'
@@ -33,6 +33,16 @@ evaluate: ## Full evaluation -> reports/EVALUATION.md, metrics.json, plots
 
 benchmark: ## Throughput / latency benchmark -> reports/benchmark.json
 	bash scripts/evaluate.sh --benchmark-only
+
+baseline: ## Capture the committed baseline (coverage, evaluation, benchmark) into reports/baseline/
+	mkdir -p reports/baseline
+	$(BIN)/python -m pytest --cov=aegis -q -o addopts="" | tee reports/baseline/pytest-coverage.txt
+	$(BIN)/python -m aegis.evaluation.evaluate --quick | tee reports/baseline/evaluate.txt
+	$(BIN)/python -m aegis.evaluation.benchmark | tee reports/baseline/benchmark.txt
+	cp reports/metrics.json reports/EVALUATION.md reports/benchmark.json reports/baseline/
+
+docs-numbers: ## Rewrite AUTO number blocks from reports/*.json
+	$(BIN)/python scripts/update_doc_numbers.py
 
 talkingdata: ## Benchmark on Kaggle TalkingData sample (data/raw/train_sample.csv)
 	$(BIN)/python -m aegis.data.talkingdata

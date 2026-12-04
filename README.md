@@ -6,7 +6,9 @@
 
 AegisClick is a **real-time ad fraud detection and investigation platform** that ingests click events, scores them through a multi-layer fusion engine (rules, ML, anomaly, graph, online learning), correlates suspicious activity into incidents, and gives analysts a complete console to triage, investigate, and block fraud at scale.
 
-Measured (in-process, single event): p50 ~98ms, p95 ~121ms, p99 ~144ms. Single-worker HTTP ingest ~253 events/s; batched (1000) ~546 events/s. Performance optimization is a documented next step (see docs/AUDIT.md).
+<!-- AUTO:benchmark -->
+Measured (2026-12-04, Intel64 Family 6 Model 183 Stepping 1, GenuineIntel, 24 cores, RAM unknown): in-process single-event p50 11 ms, p95 16 ms, p99 17 ms; single-worker HTTP ingest 1,310 events/s; batched (1000) 2,645 events/s. Simulated traffic; source `reports/benchmark.json`.
+<!-- /AUTO -->
 
 ---
 
@@ -21,8 +23,9 @@ docker compose up --build -d
 
 # 3. Open the console
 open http://localhost:8000
-# Login: credentials are printed on first boot (see scripts/run.ps1 output). 
-# Demo defaults: admin@aegis.local / admin123 (dev only; production requires ADMIN_PASSWORD env var)
+# Login: admin@aegis.local, analyst@aegis.local, or viewer@aegis.local.
+# On first boot with no *_PASSWORD env vars, a random password is generated and printed
+# once in the server log (only its hash is stored). Production requires the env vars.
 ```
 
 **That's it.** The stack self-initializes: migrations run, seed users created, models trained on synthetic data, simulator seeded.
