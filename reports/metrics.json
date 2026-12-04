@@ -242,10 +242,10 @@
         "median_clicks_to_first_flag": 2.5
       }
     },
-    "throughput_events_per_s": 493.3553902637614,
+    "throughput_events_per_s": 296.513026731201,
     "latency_ms": {
-      "p50": 127.87,
-      "p95": 144.71
+      "p50": 190.79,
+      "p95": 206.0
     },
     "events": 16518,
     "legit_users_blocked": 0
@@ -364,5 +364,5 @@
       }
     }
   },
-  "generated": 1796336371.4715736
+  "generated": 1796414321.6630745
 }

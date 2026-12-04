@@ -20,9 +20,10 @@ UNSEEN_ATTACKS = ["ip_rotation", "low_and_slow", "mimicry"]
 
 def episode_frame(seed: int, rules_cfg: dict, n_users: int = 800, duration: float = 900.0,
                   repeats: int = 1, slow_repeats: int | None = None,
-                  attacks: list[str] | None = None) -> pd.DataFrame:
+                  attacks: list[str] | None = None, id_prefix: str = "") -> pd.DataFrame:
     events = build_episode(seed, n_users=n_users, duration=duration, repeats=repeats,
-                           slow_repeats=slow_repeats, attacks=attacks if attacks is not None else ATTACK_TYPES)
+                           slow_repeats=slow_repeats, attacks=attacks if attacks is not None else ATTACK_TYPES,
+                           id_prefix=id_prefix)
     fe, ge, re_ = FeatureEngine(bot_tokens=rules_cfg.get("bot_user_agents")), GraphEngine(), RuleEngine(rules_cfg)
     rows = []
     for e in events:
@@ -49,13 +50,18 @@ def build_frames(rules_cfg: dict, seeds: list[int], cache_dir: Path | None = Non
 
 
 def standard_splits(rules_cfg: dict, quick: bool = False) -> dict[str, pd.DataFrame]:
-    """train / val / test (all attacks) + train_seen / test_unseen for the generalisation experiment."""
+    """train / val / test (all attacks) + train_seen / test_unseen for the generalisation experiment.
+
+    Every split runs with its own identity namespace (``id_prefix``) so no user/device identity used
+    in training or validation can appear in the held-out test set (group-disjoint held-out data).
+    """
     n = 400 if quick else 800
     tr = list(range(100, 103 if quick else 106))
     out = {
-        "train": build_frames(rules_cfg, tr, n_users=n, slow_repeats=3),
-        "val": build_frames(rules_cfg, [200, 201][: 1 if quick else 2], n_users=n, slow_repeats=3),
-        "test": build_frames(rules_cfg, [300, 301, 302][: 1 if quick else 3], n_users=1500 if not quick else 600),
-        "train_seen": build_frames(rules_cfg, tr, n_users=n, attacks=SEEN_ATTACKS),
+        "train": build_frames(rules_cfg, tr, n_users=n, slow_repeats=3, id_prefix="train-"),
+        "val": build_frames(rules_cfg, [200, 201][: 1 if quick else 2], n_users=n, slow_repeats=3, id_prefix="val-"),
+        "test": build_frames(rules_cfg, [300, 301, 302][: 1 if quick else 3], n_users=1500 if not quick else 600,
+                             id_prefix="test-"),
+        "train_seen": build_frames(rules_cfg, tr, n_users=n, attacks=SEEN_ATTACKS, id_prefix="train-"),
     }
     return out

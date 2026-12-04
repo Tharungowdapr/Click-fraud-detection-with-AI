@@ -1,6 +1,6 @@
 # AegisClick Evaluation Report
 
-_Generated 2026-12-04 03:49:35 by `make evaluate`. All values are measured; simulator data only._
+_Generated 2026-12-05 01:28:42 by `make evaluate`. All values are measured; simulator data only._
 
 Model version: **v2**  |  test rows: 8,279  |  fraud rate: 18.05%
 
@@ -19,7 +19,7 @@ Model version: **v2**  |  test rows: 8,279  |  fraud rate: 18.05%
 
 ## B. Full system (streamed through the real pipeline, fusion + auto-block)
 
-Events: 16,518 | throughput: 493 events/s (single process, includes feature engineering, 4 ML layers, persistence) | detection latency p50 127.9 ms, p95 144.7 ms (batch of 200)
+Events: 16,518 | throughput: 297 events/s (single process, includes feature engineering, 4 ML layers, persistence) | detection latency p50 190.8 ms, p95 206.0 ms (batch of 200)
 
 Flag decision (HIGH or above): precision 0.9978, recall 0.8855, F1 0.9383, FPR 0.0004
 

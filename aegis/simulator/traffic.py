@@ -94,13 +94,13 @@ def make_identity(rng: random.Random, uid: str, did: str, *, country: str | None
 class UserPool:
     """Legitimate ad-network users (stable identities, ~5% share a NAT IP)."""
 
-    def __init__(self, n: int, rng: random.Random):
+    def __init__(self, n: int, rng: random.Random, id_prefix: str = ""):
         self.rng = rng
         self.users: list[Identity] = []
         for i in range(n):
             # ~5% of users share a home/office NAT IP with one earlier user (small groups, realistic)
             ip = rng.choice(self.users[:i]).ip if i and rng.random() < 0.05 else None
-            self.users.append(make_identity(rng, f"U{i + 1:03d}", f"D{i + 1:03d}", ip=ip))
+            self.users.append(make_identity(rng, f"{id_prefix}U{i + 1:03d}", f"{id_prefix}D{i + 1:03d}", ip=ip))
         self.by_id = {u.user_id: u for u in self.users}
 
 
@@ -273,10 +273,14 @@ def gen_attack(kind: str, rng: random.Random, t0: float, duration: float = 60.0,
 
 def build_episode(seed: int, n_users: int = 250, duration: float = 900.0, t0: float = 1_750_000_000.0,
                   attacks: list[str] | None = None, repeats: int = 1,
-                  slow_repeats: int | None = None) -> list[ClickEvent]:
-    """Mixed legit + attack traffic, time-sorted. Deterministic for a seed."""
+                  slow_repeats: int | None = None, id_prefix: str = "") -> list[ClickEvent]:
+    """Mixed legit + attack traffic, time-sorted. Deterministic for a seed.
+
+    ``id_prefix`` namespaces user/device identities for this episode (used to keep train / val /
+    test disjoint); an empty prefix keeps the historical ``U###`` / ``D###`` scheme.
+    """
     rng = random.Random(seed)
-    pool = UserPool(n_users, rng)
+    pool = UserPool(n_users, rng, id_prefix=id_prefix)
     events = gen_normal(pool, rng, t0, duration)
     for kind in attacks or ATTACK_TYPES:
         for _ in range(slow_repeats if (slow_repeats and kind in SLOW_ATTACKS) else repeats):

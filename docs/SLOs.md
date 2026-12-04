@@ -7,7 +7,7 @@ deployment hardware before promising an SLO externally.
 ## Measured baseline
 
 <!-- AUTO:benchmark -->
-Measured (2026-12-04, Intel64 Family 6 Model 183 Stepping 1, GenuineIntel, 24 cores, RAM unknown): in-process single-event p50 11 ms, p95 16 ms, p99 17 ms; single-worker HTTP ingest 1,310 events/s; batched (1000) 2,645 events/s. Simulated traffic; source `reports/benchmark.json`.
+Measured (2026-12-04, Intel64 Family 6 Model 183 Stepping 1, GenuineIntel, 24 cores, RAM unknown): in-process single-event p50 21 ms, p95 139 ms, p99 151 ms; single-worker HTTP ingest 928 events/s; batched (1000) 2,171 events/s. Simulated traffic; source `reports/benchmark.json`.
 <!-- /AUTO -->
 
 <!-- AUTO:evaluation -->
@@ -18,11 +18,11 @@ Measured (2026-12-04, Intel64 Family 6 Model 183 Stepping 1, GenuineIntel, 24 co
 
 | Objective | Target | Baseline basis |
 |---|---|---|
-| In-process single-event p50 | < 25 ms | measured 10.6 ms |
-| In-process single-event p95 | < 40 ms | measured 16.0 ms |
-| In-process single-event p99 | < 60 ms | measured 17.4 ms |
-| Single-worker HTTP ingest | > 800 events/s | measured 1,310 events/s |
-| Full-system replay (batch 200, persistence on) | > 300 events/s | measured 493 events/s |
+| In-process single-event p50 | < 25 ms | measured 20.6 ms |
+| In-process single-event p95 | < 40 ms | measured 139.4 ms |
+| In-process single-event p99 | < 60 ms | measured 150.6 ms |
+| Single-worker HTTP ingest | > 800 events/s | measured 928 events/s |
+| Full-system replay (batch 200, persistence on) | > 300 events/s | measured 296.5 events/s |
 
 Latency is measured by `python -m aegis.evaluation.benchmark` on the same host; numbers vary with CPU,
 model version and optional backends.

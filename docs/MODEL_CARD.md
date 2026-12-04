@@ -17,7 +17,7 @@ Multi-layer fusion ensemble for ad-click fraud detection. Combines:
 - Caveat: labels are synthetic; real-world fraud patterns may differ.
 
 ## Evaluation Protocol
-- The baseline `standard_splits` protocol uses separate simulator episode seeds for train, validation and test. It is **not** a time-based split and does **not** guarantee group separation: the simulator reuses its identity namespace across episodes. Group/time splits and overlap-noise difficulty levels are a documented roadmap item, not a current result.
+- The `standard_splits` protocol uses separate simulator episode seeds for train, validation and test, and each split now runs with its own identity namespace (per-split `id_prefix`), so a held-out user/device identity cannot also appear in training or validation. It is **not** a time-based split; overlap-noise difficulty levels remain a documented roadmap item.
 - Section C of the evaluation trains without three attack families (`ip_rotation`, `low_and_slow`, `mimicry`) and reports recall on those unseen families. That is a genuine held-out-family check.
 - All reported numbers are measured on simulated data. They show the pipeline works as designed; they are not production accuracy claims.
 

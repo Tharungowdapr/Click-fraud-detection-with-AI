@@ -12,6 +12,7 @@ from aegis.detection.rules import RuleEngine
 from aegis.schemas import ClickEvent
 from aegis.security.auth import (KeyVault, RateLimiter, create_token, decode_token, has_role, hash_ip, hash_password,
                                  mask_ip, verify_password)
+from aegis.config import load_settings
 from aegis.simulator.traffic import ATTACK_TYPES, build_episode, gen_attack
 from aegis.store.db import Store
 from aegis.streaming.bus import InMemoryBus, make_bus
@@ -41,6 +42,21 @@ def test_each_attack_generates_fraud(kind):
 def test_unknown_attack_rejected():
     with pytest.raises(ValueError):
         gen_attack("nope", random.Random(1), 1.0)
+
+
+def test_holdout_splits_have_disjoint_identities():
+    """T1: train / val / test must be group-disjoint on user+device identities."""
+    from aegis.data.dataset import standard_splits
+
+    d = standard_splits(load_settings().get("rules"), quick=True)
+    def users(frame) -> set[str]:
+        return {str(u) for u in frame["user_id"].tolist()}
+
+    train, val, test = users(d["train"]), users(d["val"]), users(d["test"])
+    assert train and val and test
+    assert not (train & val)
+    assert not (train & test)
+    assert not (val & test)
 
 
 # ---------------------------------------------------------------- schema validation
